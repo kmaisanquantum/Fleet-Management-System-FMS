@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { apiGet, apiPatch } from "../api/client";
 
 interface FleetException {
@@ -33,12 +33,17 @@ interface ExceptionDetailResponse {
 }
 
 export default function ExceptionCentre() {
+  const [searchParams] = useSearchParams();
+  const searchParam = searchParams.get("search");
   const [exceptions, setExceptions] = useState<FleetException[]>([]);
   const [summary, setSummary] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [activeSeverity, setActiveSeverity] = useState<string>("all");
   const [activeCategory, setActiveCategory] = useState<string>("all");
-  const [activeStatus, setActiveStatus] = useState<string>("open");
+  const [activeStatus, setActiveStatus] = useState<string>(() =>
+    searchParam ? "all" : "open"
+  );
+  const [search, setSearch] = useState(() => searchParam ?? "");
 
   // Detail drawer state
   const [selectedException, setSelectedException] = useState<any | null>(null);
@@ -49,6 +54,11 @@ export default function ExceptionCentre() {
   const [updateNotes, setUpdateNotes] = useState("");
   const [updateResolution, setUpdateResolution] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    setSearch(searchParam ?? "");
+    if (searchParam !== null) setActiveStatus("all");
+  }, [searchParam]);
 
   useEffect(() => {
     loadExceptions();
@@ -109,6 +119,18 @@ export default function ExceptionCentre() {
   }
 
   const CATEGORIES = ["all", "fuel", "gps", "geofence", "security", "driver", "vehicle", "maintenance", "compliance"];
+
+  const filteredExceptions = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    if (!needle) return exceptions;
+    return exceptions.filter((exc) =>
+      [exc.description, exc.rule_code, exc.category, exc.vehicle_number, exc.registration_number, exc.driver_name, exc.status]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(needle)
+    );
+  }, [exceptions, search]);
 
   return (
     <div className="space-y-6">
@@ -201,17 +223,35 @@ export default function ExceptionCentre() {
             </button>
           ))}
         </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            className="input text-xs w-full md:w-80"
+            placeholder="Search by vehicle, rule, driver or description"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              className="text-xs text-ink-400 hover:text-ink-100 underline"
+            >
+              Clear search
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Exceptions List */}
       <div className="bg-base-900 border border-base-700 rounded-xl overflow-hidden">
         {loading ? (
           <div className="p-8 text-center text-ink-400">Loading exception records…</div>
-        ) : exceptions.length === 0 ? (
+        ) : filteredExceptions.length === 0 ? (
           <div className="p-12 text-center text-ink-500">No fleet exceptions found matching the current filters.</div>
         ) : (
           <div className="divide-y divide-base-800">
-            {exceptions.map((exc) => (
+            {filteredExceptions.map((exc) => (
               <div
                 key={exc.id}
                 onClick={() => openDrawer(exc.id)}

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   camerasApi,
   type CameraFeed,
@@ -47,6 +48,8 @@ const MODE_LABEL: Record<CameraFeed["mode"], string> = {
 };
 
 export default function Cameras() {
+  const [searchParams] = useSearchParams();
+  const searchParam = searchParams.get("search");
   const [feeds, setFeeds] = useState<CameraFeed[]>([]);
   const [summary, setSummary] = useState<CameraSummary | null>(null);
   const [options, setOptions] = useState<CameraOptions>({ vehicles: [], depots: [] });
@@ -56,7 +59,7 @@ export default function Cameras() {
   const [scopeFilter, setScopeFilter] = useState("all");
   const [depotFilter, setDepotFilter] = useState("");
   const [vehicleFilter, setVehicleFilter] = useState("");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("search") ?? "");
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [refreshTick, setRefreshTick] = useState(0);
   const [imageErrors, setImageErrors] = useState<Record<string, boolean>>({});
@@ -72,7 +75,10 @@ export default function Cameras() {
     [options.vehicles, depotFilter]
   );
 
-  async function load() {
+  const previousSearchParam = useRef(searchParam);
+
+  async function load(searchOverride?: string) {
+    const activeSearch = searchOverride ?? search;
     setLoading(true);
     setError(null);
     try {
@@ -81,7 +87,7 @@ export default function Cameras() {
           scope: scopeFilter === "all" ? undefined : scopeFilter,
           depot: depotFilter || undefined,
           vehicleId: vehicleFilter || undefined,
-          search: search || undefined,
+          search: activeSearch || undefined,
         }),
         camerasApi.summary(),
         camerasApi.options(),
@@ -96,6 +102,15 @@ export default function Cameras() {
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    setSearch(searchParam ?? "");
+    if (previousSearchParam.current !== searchParam) {
+      previousSearchParam.current = searchParam;
+      void load(searchParam ?? "");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParam]);
 
   useEffect(() => {
     void load();

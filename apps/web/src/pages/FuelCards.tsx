@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   fuelCardsApi,
   type FuelCard,
@@ -53,6 +54,8 @@ function emptySwipe() {
 }
 
 export default function FuelCards() {
+  const [searchParams] = useSearchParams();
+  const searchParam = searchParams.get("search");
   const [cards, setCards] = useState<FuelCard[]>([]);
   const [transactions, setTransactions] = useState<FuelCardTransaction[]>([]);
   const [summary, setSummary] = useState<FuelCardSummary | null>(null);
@@ -63,7 +66,7 @@ export default function FuelCards() {
   const [tab, setTab] = useState<"cards" | "transactions">("cards");
   const [statusFilter, setStatusFilter] = useState("all");
   const [txnStatusFilter, setTxnStatusFilter] = useState("all");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("search") ?? "");
 
   const [cardModal, setCardModal] = useState(false);
   const [editingCard, setEditingCard] = useState<FuelCard | null>(null);
@@ -77,12 +80,15 @@ export default function FuelCards() {
 
   const selectedSwipeCard = useMemo(() => cards.find((card) => card.id === swipeForm.cardId), [cards, swipeForm.cardId]);
 
-  async function load() {
+  const previousSearchParam = useRef(searchParam);
+
+  async function load(searchOverride?: string) {
+    const activeSearch = searchOverride ?? search;
     setLoading(true);
     setError(null);
     try {
       const [cardRes, txnRes, summaryRes, optionRes] = await Promise.all([
-        fuelCardsApi.list({ status: statusFilter === "all" ? undefined : statusFilter, search: search || undefined }),
+        fuelCardsApi.list({ status: statusFilter === "all" ? undefined : statusFilter, search: activeSearch || undefined }),
         fuelCardsApi.transactions({ status: txnStatusFilter === "all" ? undefined : txnStatusFilter, limit: 250 }),
         fuelCardsApi.summary(),
         fuelCardsApi.options(),
@@ -97,6 +103,15 @@ export default function FuelCards() {
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    setSearch(searchParam ?? "");
+    if (previousSearchParam.current !== searchParam) {
+      previousSearchParam.current = searchParam;
+      void load(searchParam ?? "");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParam]);
 
   useEffect(() => {
     void load();
