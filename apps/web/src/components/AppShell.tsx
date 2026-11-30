@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { visibleNavGroups } from "../navigation";
+import Breadcrumbs from "./Breadcrumbs";
 import GlobalSearch from "./GlobalSearch";
 
 export default function AppShell() {
@@ -10,17 +11,22 @@ export default function AppShell() {
   const [navOpen, setNavOpen] = useState(false);
 
   const isClientPortal = user?.role === "client_user";
+  const homePath = isClientPortal ? "/telemetry" : "/fleet";
   const groups = visibleNavGroups(user?.role);
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-base-950">
       {/* Mobile Top Bar */}
       <header className="lg:hidden flex items-center justify-between px-4 py-3 bg-base-900 border-b border-base-700 shrink-0 sticky top-0 z-20">
-        <div className="flex items-center gap-3">
+        <Link
+          to={homePath}
+          className="flex items-center gap-3"
+          aria-label="Go to dashboard"
+        >
           <div className="font-display font-semibold text-base leading-tight text-ink-100">
             Fleet <span className="text-amber-400">Management System</span>
           </div>
-        </div>
+        </Link>
         <button
           type="button"
           onClick={() => setNavOpen(!navOpen)}
@@ -52,11 +58,16 @@ export default function AppShell() {
         }`}
       >
         <div className="px-5 py-5 border-b border-base-700 flex items-center justify-between">
-          <div>
+          <Link
+            to={homePath}
+            onClick={() => setNavOpen(false)}
+            className="block transition-opacity hover:opacity-90"
+            aria-label="Go to dashboard"
+          >
             <div className="font-display font-semibold text-lg leading-tight text-ink-100">Fleet</div>
             <div className="font-display font-semibold text-lg leading-tight text-amber-400">Management System</div>
             <div className="text-[10px] uppercase tracking-widest text-ink-500 mt-1">Intelligence Platform</div>
-          </div>
+          </Link>
           <button
             type="button"
             onClick={() => setNavOpen(false)}
@@ -110,8 +121,11 @@ export default function AppShell() {
       {/* Main Content Area */}
       <main className="flex-1 overflow-y-auto">
         <div className="sticky top-0 z-20 border-b border-base-700 bg-base-950/95 backdrop-blur">
-          <div className="max-w-[1400px] mx-auto px-4 lg:px-8 py-3 flex items-center justify-end">
-            <GlobalSearch />
+          <div className="max-w-[1400px] mx-auto px-4 lg:px-8 py-3 flex items-center gap-4">
+            <Breadcrumbs role={user?.role} />
+            <div className="ml-auto flex w-full justify-end sm:w-auto">
+              <GlobalSearch />
+            </div>
           </div>
         </div>
         <div className="max-w-[1400px] mx-auto p-4 lg:p-8">
