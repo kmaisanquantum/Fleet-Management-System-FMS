@@ -2,6 +2,46 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --color-base-950: 7 11 20;
+  --color-base-900: 11 18 32;
+  --color-base-800: 18 26 43;
+  --color-base-700: 26 36 56;
+  --color-base-600: 34 48 73;
+  --color-base-500: 51 66 97;
+  --color-ink-100: 232 237 245;
+  --color-ink-300: 182 192 211;
+  --color-ink-500: 138 151 172;
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  --color-base-950: 241 245 249;
+  --color-base-900: 255 255 255;
+  --color-base-800: 248 250 252;
+  --color-base-700: 226 232 240;
+  --color-base-600: 203 213 225;
+  --color-base-500: 148 163 184;
+  --color-ink-100: 15 23 42;
+  --color-ink-300: 51 65 85;
+  --color-ink-500: 100 116 139;
+  color-scheme: light;
+}
+
+html[data-theme="light"] * {
+  scrollbar-color: #94a3b8 #f1f5f9;
+}
+
+html[data-density="compact"] .table-shell th,
+html[data-density="compact"] .table-shell td {
+  padding-top: 0.35rem;
+  padding-bottom: 0.35rem;
+}
+
+html[data-density="compact"] .table-shell tr {
+  line-height: 1.25;
+}
+
 @layer base {
   html, body, #root { height: 100%; }
   ::selection { background: #F5A62333; }
@@ -22,7 +62,7 @@
   .beacon-grey { @apply bg-signal-grey; }
 
   .btn-primary {
-    @apply bg-amber-400 hover:bg-amber-500 text-base-950 font-semibold px-4 py-2 rounded-md transition-colors text-sm disabled:opacity-40 disabled:cursor-not-allowed;
+    @apply bg-amber-400 hover:bg-amber-500 text-[#070B14] font-semibold px-4 py-2 rounded-md transition-colors text-sm disabled:opacity-40 disabled:cursor-not-allowed;
   }
   .btn-secondary {
     @apply bg-base-700 hover:bg-base-600 text-ink-100 font-medium px-4 py-2 rounded-md transition-colors text-sm border border-base-600 disabled:opacity-40;

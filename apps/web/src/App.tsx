@@ -1,6 +1,9 @@
 import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { PreferencesProvider } from "./context/PreferencesContext";
+import { ToastProvider } from "./context/ToastContext";
 import AppShell from "./components/AppShell";
+import GlobalErrorBoundary from "./components/GlobalErrorBoundary";
 import Login from "./pages/Login";
 import FleetDashboard from "./pages/FleetDashboard";
 import LiveFleetMap from "./pages/LiveFleetMap";
@@ -124,7 +127,13 @@ function AppRoutes() {
 export default function App() {
   return (
     <AuthProvider>
-      <AppRoutes />
+      <PreferencesProvider>
+        <ToastProvider>
+          <GlobalErrorBoundary>
+            <AppRoutes />
+          </GlobalErrorBoundary>
+        </ToastProvider>
+      </PreferencesProvider>
     </AuthProvider>
   );
 }

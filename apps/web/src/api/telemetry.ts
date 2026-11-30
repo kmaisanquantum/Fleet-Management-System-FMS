@@ -2,7 +2,7 @@
  * Client for the fleet telemetry API (`/api/telemetry`), which is mounted
  * outside the `/api/v1` prefix used by the rest of the FMS API.
  */
-import { getToken, isTokenExpiring, refreshAccessToken } from "./client";
+import { getScopeClientId, getToken, isTokenExpiring, refreshAccessToken } from "./client";
 
 const TELEMETRY_BASE = "/api/telemetry";
 
@@ -15,6 +15,8 @@ async function authorizedFetch(
   if (isTokenExpiring(token)) token = await refreshAccessToken();
   const headers = new Headers(init.headers);
   if (token) headers.set("Authorization", `Bearer ${token}`);
+  const scopeClientId = getScopeClientId();
+  if (scopeClientId) headers.set("X-FMS-Client-Id", scopeClientId);
   const res = await fetch(url, { ...init, headers });
   if (res.status === 401 && !retried) {
     const refreshed = await refreshAccessToken();

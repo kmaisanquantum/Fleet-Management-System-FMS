@@ -4,6 +4,11 @@ import { useAuth } from "../context/AuthContext";
 import { visibleNavGroups } from "../navigation";
 import Breadcrumbs from "./Breadcrumbs";
 import GlobalSearch from "./GlobalSearch";
+import GlobalStatusBar from "./GlobalStatusBar";
+import HelpDialog, { HelpButton } from "./HelpDialog";
+import NotificationBell from "./NotificationBell";
+import PreferencesMenu from "./PreferencesMenu";
+import ScopeSelector from "./ScopeSelector";
 
 export default function AppShell() {
   const { user, logout } = useAuth();
@@ -16,6 +21,13 @@ export default function AppShell() {
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-base-950">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded focus:bg-amber-400 focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#070B14]"
+      >
+        Skip to content
+      </a>
+
       {/* Mobile Top Bar */}
       <header className="lg:hidden flex items-center justify-between px-4 py-3 bg-base-900 border-b border-base-700 shrink-0 sticky top-0 z-20">
         <Link
@@ -121,17 +133,27 @@ export default function AppShell() {
       {/* Main Content Area */}
       <main className="flex-1 overflow-y-auto">
         <div className="sticky top-0 z-20 border-b border-base-700 bg-base-950/95 backdrop-blur">
-          <div className="max-w-[1400px] mx-auto px-4 lg:px-8 py-3 flex items-center gap-4">
+          <div className="max-w-[1400px] mx-auto px-4 lg:px-8 py-3 flex items-center gap-3">
             <Breadcrumbs role={user?.role} />
-            <div className="ml-auto flex w-full justify-end sm:w-auto">
+            <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2 sm:flex-none">
               <GlobalSearch />
+              <NotificationBell />
+              <ScopeSelector />
+              <HelpButton />
+              <PreferencesMenu />
+            </div>
+          </div>
+          <div className="border-t border-base-700/60">
+            <div className="max-w-[1400px] mx-auto px-4 lg:px-8">
+              <GlobalStatusBar />
             </div>
           </div>
         </div>
-        <div className="max-w-[1400px] mx-auto p-4 lg:p-8">
+        <div id="main-content" className="max-w-[1400px] mx-auto p-4 lg:p-8">
           <Outlet />
         </div>
       </main>
+      <HelpDialog />
     </div>
   );
 }
