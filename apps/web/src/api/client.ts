@@ -1,12 +1,27 @@
 const BASE_URL = "/api/v1";
 const ACCESS_TOKEN_KEY = "fms_access_token";
 const REFRESH_TOKEN_KEY = "fms_refresh_token";
+const SCOPE_CLIENT_KEY = "fms_scope_client_id";
 
 type TokenListener = (token: string | null) => void;
 const tokenListeners = new Set<TokenListener>();
 
 export function getToken(): string | null {
   return localStorage.getItem(ACCESS_TOKEN_KEY);
+}
+
+export function getScopeClientId(): string | null {
+  return localStorage.getItem(SCOPE_CLIENT_KEY);
+}
+
+export function setScopeClientId(clientId: string | null) {
+  if (clientId) localStorage.setItem(SCOPE_CLIENT_KEY, clientId);
+  else localStorage.removeItem(SCOPE_CLIENT_KEY);
+}
+
+function scopeHeaders(): Record<string, string> {
+  const clientId = getScopeClientId();
+  return clientId ? { "X-FMS-Client-Id": clientId } : {};
 }
 
 function notifyToken(token: string | null) {
@@ -104,6 +119,7 @@ async function request<T>(path: string, options: RequestInit = {}, retried = fal
     ...options,
     headers: {
       "Content-Type": "application/json",
+      ...scopeHeaders(),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options.headers,
     },

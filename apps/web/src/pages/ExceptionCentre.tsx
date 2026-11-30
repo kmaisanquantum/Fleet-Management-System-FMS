@@ -215,7 +215,7 @@ export default function ExceptionCentre() {
               onClick={() => setActiveCategory(cat)}
               className={`px-3 py-1 rounded-full text-xs font-medium capitalize transition-colors ${
                 activeCategory === cat
-                  ? "bg-amber-400 text-base-950 font-bold"
+                  ? "bg-amber-400 text-[#070B14] font-bold"
                   : "bg-base-800 text-ink-300 hover:bg-base-700"
               }`}
             >

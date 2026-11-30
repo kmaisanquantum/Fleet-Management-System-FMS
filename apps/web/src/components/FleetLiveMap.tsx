@@ -217,7 +217,7 @@ export default function FleetLiveMap({
                 key={key}
                 onClick={() => setStatusFilter(key)}
                 className={`px-2 py-1 rounded text-[10px] font-medium ${
-                  statusFilter === key ? "bg-amber-400 text-base-950" : "bg-base-800 text-ink-400 hover:text-ink-100"
+                  statusFilter === key ? "bg-amber-400 text-[#070B14]" : "bg-base-800 text-ink-400 hover:text-ink-100"
                 }`}
               >
                 {key === "all" ? "All" : STATE_STYLE[key].label}

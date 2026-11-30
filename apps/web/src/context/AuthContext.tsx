@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { api, getToken, isTokenExpiring, refreshAccessToken, setToken, subscribeToken } from "../api/client";
+import { api, getToken, isTokenExpiring, refreshAccessToken, setScopeClientId, setToken, subscribeToken } from "../api/client";
 import { AuthUser } from "../types";
 
 interface AuthContextValue {
@@ -32,6 +32,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     else sessionStorage.removeItem(LOGOUT_REASON_KEY);
 
     localStorage.removeItem(LAST_ACTIVITY_KEY);
+    setScopeClientId(null);
     setToken(null);
     localStorage.removeItem(USER_KEY);
     setUser(null);
@@ -176,6 +177,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem("fms_refresh_token", result.refreshToken);
     localStorage.setItem(USER_KEY, JSON.stringify(result.user));
     localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
+    setScopeClientId(null);
     sessionStorage.removeItem(LOGOUT_REASON_KEY);
     lastActivityWriteRef.current = Date.now();
     setToken(result.accessToken);

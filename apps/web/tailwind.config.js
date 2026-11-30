@@ -5,17 +5,17 @@ export default {
     extend: {
       colors: {
         base: {
-          950: "#070B14",
-          900: "#0B1220",
-          800: "#121A2B",
-          700: "#1A2438",
-          600: "#223049",
-          500: "#334261",
+          950: "rgb(var(--color-base-950) / <alpha-value>)",
+          900: "rgb(var(--color-base-900) / <alpha-value>)",
+          800: "rgb(var(--color-base-800) / <alpha-value>)",
+          700: "rgb(var(--color-base-700) / <alpha-value>)",
+          600: "rgb(var(--color-base-600) / <alpha-value>)",
+          500: "rgb(var(--color-base-500) / <alpha-value>)",
         },
         ink: {
-          100: "#E8EDF5",
-          300: "#B6C0D3",
-          500: "#8A97AC",
+          100: "rgb(var(--color-ink-100) / <alpha-value>)",
+          300: "rgb(var(--color-ink-300) / <alpha-value>)",
+          500: "rgb(var(--color-ink-500) / <alpha-value>)",
         },
         amber: {
           400: "#F5A623",

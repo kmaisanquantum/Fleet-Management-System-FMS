@@ -15,6 +15,8 @@ interface SearchResult {
   title: string;
   subtitle: string | null;
   href: string;
+  /** Active tracker IMEI for vehicle/device results, used by global quick actions. */
+  device_imei?: string | null;
 }
 
 interface SearchGroup {
@@ -64,7 +66,10 @@ router.get("/", (req, res, next) => {
 
     const vehicles = db
       .prepare(
-        `SELECT v.id, v.vehicle_number, v.registration_number, v.make, v.model, v.department, v.status
+        `SELECT v.id, v.vehicle_number, v.registration_number, v.make, v.model, v.department, v.status,
+                (SELECT g.device_identifier FROM gps_devices g
+                 WHERE g.vehicle_id = v.id AND g.status = 'active'
+                 ORDER BY g.last_seen_at DESC LIMIT 1) AS device_imei
          FROM vehicles v
          WHERE (
            v.vehicle_number LIKE ? ESCAPE '\\' OR
@@ -89,6 +94,7 @@ router.get("/", (req, res, next) => {
           title: row.vehicle_number,
           subtitle: subtitle([row.registration_number, [row.make, row.model].filter(Boolean).join(" "), row.department, row.status]),
           href: `/vehicles/${row.id}`,
+          device_imei: row.device_imei ?? null,
         })),
       });
     }
@@ -119,6 +125,7 @@ router.get("/", (req, res, next) => {
           title: row.device_identifier,
           subtitle: subtitle([row.device_model, row.vehicle_number, row.status]),
           href: `/telemetry/device/${encodeURIComponent(row.device_identifier)}`,
+          device_imei: row.device_identifier,
         })),
       });
     }

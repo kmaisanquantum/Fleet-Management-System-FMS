@@ -5,6 +5,7 @@ export interface SearchResult {
   title: string;
   subtitle: string | null;
   href: string;
+  device_imei?: string | null;
 }
 
 export interface SearchGroup {

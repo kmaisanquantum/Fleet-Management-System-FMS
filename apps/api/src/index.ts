@@ -43,6 +43,7 @@ import alertSettingsRoutes from "./routes/alertSettings";
 import fuelCardsRoutes from "./routes/fuelCards";
 import camerasRoutes from "./routes/cameras";
 import searchRoutes from "./routes/search";
+import globalRoutes from "./routes/global";
 import { startAlertMonitor } from "./services/fleetAlerts";
 import { startReportScheduler } from "./services/reportScheduler";
 import { startCameraMonitor } from "./services/cameras";
@@ -101,6 +102,7 @@ app.use("/api/v1/alert-settings", alertSettingsRoutes);
 app.use("/api/v1/fuel-cards", fuelCardsRoutes);
 app.use("/api/v1/cameras", camerasRoutes);
 app.use("/api/v1/search", searchRoutes);
+app.use("/api/v1/global", globalRoutes);
 // Remote FMB125 configuration. `/api/devices` is the documented path; the
 // `/api/v1/devices` alias lets the SPA reuse its normal token-refresh client.
 app.use("/api/devices", deviceConfigRoutes);

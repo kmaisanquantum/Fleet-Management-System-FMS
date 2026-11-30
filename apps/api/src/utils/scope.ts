@@ -1,20 +1,7 @@
 import { AuthUser } from "../middleware/auth";
+import { canAccessAllClients } from "./roles";
 
-/**
- * Roles with fleet/national visibility that may see every client's data.
- * Client-role users (any user mapped to a client via `user_clients`) are
- * restricted to their own clients unless they hold one of these roles.
- */
-export const ALL_CLIENT_ACCESS_ROLES = new Set([
-  "admin",
-  "fleet_admin",
-  "fleet_manager",
-  "national_fuel_manager",
-  "executive",
-  "auditor",
-  "finance_officer",
-  "procurement_officer",
-]);
+export { ALL_CLIENT_ACCESS_ROLES } from "./roles";
 
 /**
  * Resolves the clients (tenants) a user is restricted to, based on the
@@ -22,10 +9,20 @@ export const ALL_CLIENT_ACCESS_ROLES = new Set([
  * user may see all clients: users with no client mapping, or users holding a
  * fleet-wide role. Client users are limited to their own client ids, which are
  * then used to filter `vehicles.client_id`.
+ *
+ * A per-request `scopeClientId` (from the global client selector) narrows the
+ * caller to one client even when their role normally has fleet-wide access.
  */
 export function resolveClientScopes(user?: AuthUser | null): string[] | null {
   if (!user) return null;
-  if (ALL_CLIENT_ACCESS_ROLES.has(user.roleName)) return null;
+  if (user.scopeClientId) return [user.scopeClientId];
+  return resolveAllowedClientScopes(user);
+}
+
+/** All clients a user may choose between, ignoring any active per-request scope. */
+export function resolveAllowedClientScopes(user?: AuthUser | null): string[] | null {
+  if (!user) return null;
+  if (canAccessAllClients(user.roleName)) return null;
   const ids = user.clientIds ?? [];
   if (ids.length === 0) return null;
   return ids;

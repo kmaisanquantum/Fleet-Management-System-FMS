@@ -144,11 +144,13 @@ describe("Platform search", () => {
       expect.arrayContaining([`SV-${suffix}`, `OV-${suffix}`])
     );
     expect(vehicles.results[0].href).toMatch(/^\/vehicles\//);
+    expect(vehicles.results.every((result: any) => result.device_imei)).toBe(true);
 
     const devices = body.data.groups.find((group: any) => group.type === "devices");
     expect(devices.results.map((result: any) => result.href)).toEqual(
       expect.arrayContaining([`/telemetry/device/${ownImei}`, `/telemetry/device/${otherImei}`])
     );
+    expect(devices.results.every((result: any) => result.device_imei)).toBe(true);
 
     const exceptions = body.data.groups.find((group: any) => group.type === "exceptions");
     expect(exceptions.results[0].href).toBe(`/exceptions?search=${encodeURIComponent(`SRULE_${suffix}`)}`);
