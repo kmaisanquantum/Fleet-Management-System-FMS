@@ -1,4 +1,5 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 
 interface UserRow {
@@ -19,9 +20,12 @@ interface Role {
 }
 
 export default function Users() {
+  const [searchParams] = useSearchParams();
+  const searchParam = searchParams.get("search");
   const [users, setUsers] = useState<UserRow[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState(() => searchParams.get("search") ?? "");
 
   // Add user modal state
   const [showAddModal, setShowAddModal] = useState(false);
@@ -56,6 +60,10 @@ export default function Users() {
       })
       .catch(() => {});
   };
+
+  useEffect(() => {
+    setSearch(searchParam ?? "");
+  }, [searchParam]);
 
   useEffect(() => {
     fetchUsers();
@@ -146,6 +154,14 @@ export default function Users() {
     }
   };
 
+  const filteredUsers = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    if (!needle) return users;
+    return users.filter((u) =>
+      [u.full_name, u.email, u.role_name, u.status].filter(Boolean).join(" ").toLowerCase().includes(needle)
+    );
+  }, [users, search]);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -153,16 +169,24 @@ export default function Users() {
           <h1 className="font-display text-2xl font-semibold text-ink-100">Users & Roles</h1>
           <p className="text-sm text-ink-500">Role-based access control · {roles.length} roles defined</p>
         </div>
-        <button
-          className="btn-primary"
-          onClick={() => {
-            setError(null);
-            if (roles.length > 0 && !addRoleId) setAddRoleId(roles[0].id);
-            setShowAddModal(true);
-          }}
-        >
-          + Add User
-        </button>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+          <input
+            className="input text-xs w-full sm:w-64"
+            placeholder="Search name, email or role"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          <button
+            className="btn-primary"
+            onClick={() => {
+              setError(null);
+              if (roles.length > 0 && !addRoleId) setAddRoleId(roles[0].id);
+              setShowAddModal(true);
+            }}
+          >
+            + Add User
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -186,7 +210,14 @@ export default function Users() {
             </tr>
           </thead>
           <tbody className="divide-y divide-base-700">
-            {users.map((u) => {
+            {filteredUsers.length === 0 && (
+              <tr>
+                <td colSpan={5} className="px-4 py-8 text-center text-sm text-ink-500">
+                  No users match “{search.trim()}”.
+                </td>
+              </tr>
+            )}
+            {filteredUsers.map((u) => {
               const matchedRole = roles.find((r) => r.id === u.role_id || r.name === u.role_name);
               const currentRoleId = matchedRole ? matchedRole.id : u.role_id || "";
 

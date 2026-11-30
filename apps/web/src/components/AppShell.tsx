@@ -1,71 +1,8 @@
 import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-
-const NAV_GROUPS: {
-  title: string;
-  adminOnly?: boolean;
-  clientPortal?: boolean;
-  items: { to: string; label: string; adminOnly?: boolean }[];
-}[] = [
-  {
-    title: "Client Telemetry",
-    clientPortal: true,
-    items: [
-      { to: "/telemetry", label: "Vehicle Live Status" },
-      { to: "/telemetry-report", label: "Fuel & Alerts Report" },
-    ],
-  },
-  {
-    title: "Fleet Intelligence",
-    items: [
-      { to: "/fleet", label: "Fleet Overview" },
-      { to: "/live-map", label: "Live Fleet Map" },
-      { to: "/exceptions", label: "Exception Centre" },
-      { to: "/fuel-intelligence", label: "Fuel Intelligence" },
-      { to: "/driver-intelligence", label: "Driver Intelligence" },
-      { to: "/utilisation", label: "Utilisation Analytics" },
-    ],
-  },
-  {
-    title: "Reporting & Alerts",
-    items: [
-      { to: "/reports", label: "Fleet Reports" },
-      { to: "/alerts-settings", label: "Alerts & Email Rules", adminOnly: true },
-    ],
-  },
-  {
-    title: "Operations & Register",
-    items: [
-      { to: "/vehicles", label: "Vehicles Register" },
-      { to: "/drivers", label: "Driver Register" },
-      { to: "/fleet-allocations", label: "Allocations" },
-      { to: "/fleet-fuel", label: "Vehicle Fuel Logs" },
-      { to: "/fuel-cards", label: "Fuel Cards" },
-      { to: "/fleet-trips", label: "Trips & Mileage" },
-      { to: "/fleet-inspections", label: "Daily Inspections" },
-      { to: "/fleet-maintenance", label: "Maintenance & Repairs" },
-      { to: "/fleet-consumption", label: "Division Analytics" },
-    ],
-  },
-  {
-    title: "Device Management",
-    items: [
-      { to: "/device-configurator", label: "FMB125 Configurator" },
-      { to: "/cameras", label: "Cameras" },
-    ],
-  },
-  {
-    title: "Administration",
-    adminOnly: true,
-    items: [
-      { to: "/alerts", label: "Alerts" },
-      { to: "/audit", label: "Audit Logs" },
-      { to: "/users", label: "Users & Roles", adminOnly: true },
-      { to: "/settings", label: "System Settings" },
-    ],
-  },
-];
+import { visibleNavGroups } from "../navigation";
+import GlobalSearch from "./GlobalSearch";
 
 export default function AppShell() {
   const { user, logout } = useAuth();
@@ -73,15 +10,7 @@ export default function AppShell() {
   const [navOpen, setNavOpen] = useState(false);
 
   const isClientPortal = user?.role === "client_user";
-
-  const visibleNavGroups = NAV_GROUPS.map((group) => {
-    // Client-portal users only see the client telemetry group
-    if (isClientPortal && !group.clientPortal) return null;
-    if (group.adminOnly && user?.role !== "admin") return null;
-    const items = group.items.filter((item) => !(item.adminOnly && user?.role !== "admin"));
-    if (items.length === 0) return null;
-    return { ...group, items };
-  }).filter(Boolean) as typeof NAV_GROUPS;
+  const groups = visibleNavGroups(user?.role);
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-base-950">
@@ -140,7 +69,7 @@ export default function AppShell() {
           </button>
         </div>
         <nav className="flex-1 overflow-y-auto py-3">
-          {visibleNavGroups.map((group) => (
+          {groups.map((group) => (
             <div key={group.title} className="mb-4">
               <div className="px-5 mb-1 text-[10px] uppercase tracking-widest text-ink-500 font-medium">{group.title}</div>
               {group.items.map((item) => (
@@ -180,6 +109,11 @@ export default function AppShell() {
 
       {/* Main Content Area */}
       <main className="flex-1 overflow-y-auto">
+        <div className="sticky top-0 z-20 border-b border-base-700 bg-base-950/95 backdrop-blur">
+          <div className="max-w-[1400px] mx-auto px-4 lg:px-8 py-3 flex items-center justify-end">
+            <GlobalSearch />
+          </div>
+        </div>
         <div className="max-w-[1400px] mx-auto p-4 lg:p-8">
           <Outlet />
         </div>
