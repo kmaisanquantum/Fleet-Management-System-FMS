@@ -313,9 +313,11 @@ export default function DeviceConfigurator() {
       Number(b.online) - Number(a.online) ||
       (b.last_seen_at ?? "").localeCompare(a.last_seen_at ?? "")
   );
-  const fmbDevices = orderedDevices.filter((item) => !item.device_model || /FMB125/i.test(item.device_model));
+  const fmbDevices = orderedDevices.filter(
+    (item) => item.adapter_key === "teltonika-codec12" || (!item.adapter_key && (!item.device_model || /FMB125/i.test(item.device_model)))
+  );
   const boundDevices = fmbDevices.filter((item) => item.vehicle_id);
-  const selectableDevices = boundDevices.length > 0 ? boundDevices : fmbDevices.length > 0 ? fmbDevices : orderedDevices;
+  const selectableDevices = boundDevices.length > 0 ? boundDevices : fmbDevices;
   const selectedImei = routeImei ?? selectableDevices[0]?.imei ?? "";
   const currentDevice = devices.find((item) => item.imei === selectedImei);
   const online = config?.online ?? device?.online ?? currentDevice?.online ?? false;

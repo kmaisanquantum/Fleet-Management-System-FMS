@@ -168,10 +168,15 @@ CREATE TABLE IF NOT EXISTS gps_devices (
   id TEXT PRIMARY KEY,
   vehicle_id TEXT REFERENCES vehicles(id),
   device_identifier TEXT UNIQUE NOT NULL,
-  device_type TEXT NOT NULL DEFAULT 'meshsat' CHECK(device_type IN ('meshsat', 'teltonika')),
-  -- Hardware model. Drives which UI tabs / IO mappings / capabilities apply.
-  device_model TEXT NOT NULL DEFAULT 'FMB125'
-    CHECK(device_model IN ('FMB125', 'FMC130', 'FMC650', 'FMB920', 'DUALCAM')),
+  -- Legacy transport family. New vendor integrations should use adapter_key.
+  device_type TEXT NOT NULL DEFAULT 'generic',
+  -- Vendor-specific hardware model; free text so new brands do not need a migration.
+  device_model TEXT NOT NULL DEFAULT 'Unknown',
+  -- Hardware identity and integration adapter. adapter_key is authoritative.
+  vendor TEXT,
+  brand TEXT,
+  protocol TEXT,
+  adapter_key TEXT NOT NULL DEFAULT 'generic-http',
   -- JSON capability flags: {has_fuel_rs232, has_can_j1939, has_ble_sensors, has_camera, dout_count}
   capabilities TEXT,
   client_id TEXT REFERENCES clients(id),
@@ -182,6 +187,7 @@ CREATE TABLE IF NOT EXISTS gps_devices (
   firmware_version TEXT,
   device_info_json TEXT,
   device_info_updated_at TEXT,
+  notes TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );

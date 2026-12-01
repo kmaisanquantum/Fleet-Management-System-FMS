@@ -8,6 +8,7 @@ import { writeAudit } from "../utils/audit";
 import { isDeviceOnline, offlineWindowMinutes } from "../utils/deviceStatus";
 import { flushQueuedCommandsForImei } from "../services/deviceCommands";
 import { evaluateTelemetryAlerts, persistFleetAlerts, type PreviousTelemetry } from "../services/fleetAlerts";
+import { adapterInfo, resolveDeviceAdapter } from "../services/deviceAdapters";
 
 export { isDeviceOnline, offlineWindowMinutes };
 
@@ -279,7 +280,7 @@ function ignitionValue(input: IngestInput): number {
  * ------------------------------------------------------------------ */
 
 /**
- * Ingest a single normalized FMB125 telemetry record. Idempotent on
+ * Ingest a single normalized telemetry record. Idempotent on
  * (imei, recorded_at): a duplicate insert is ignored and reported.
  */
 router.post("/ingest", requireIngestToken, async (req, res, next) => {
@@ -291,8 +292,10 @@ router.post("/ingest", requireIngestToken, async (req, res, next) => {
     const input = parsed.data;
 
     const device = db
-      .prepare("SELECT id, vehicle_id, client_id FROM gps_devices WHERE device_identifier = ?")
-      .get(input.imei) as { id: string; vehicle_id: string | null; client_id: string | null } | undefined;
+      .prepare("SELECT id, vehicle_id, client_id, device_type, adapter_key FROM gps_devices WHERE device_identifier = ?")
+      .get(input.imei) as
+      | { id: string; vehicle_id: string | null; client_id: string | null; device_type: string | null; adapter_key: string | null }
+      | undefined;
 
     if (!device) {
       return res.status(404).json({ error: "Unknown device", details: `No gps_device registered for IMEI '${input.imei}'` });
@@ -302,6 +305,7 @@ router.post("/ingest", requireIngestToken, async (req, res, next) => {
     }
 
     const vehicleId = device.vehicle_id;
+    const adapter = resolveDeviceAdapter(device.adapter_key, device.device_type);
     const vehicleInfo = db
       .prepare("SELECT vehicle_number, registration_number FROM vehicles WHERE id = ?")
       .get(vehicleId) as { vehicle_number: string; registration_number: string } | undefined;
@@ -350,7 +354,7 @@ router.post("/ingest", requireIngestToken, async (req, res, next) => {
       INSERT OR IGNORE INTO gps_positions (
         id, vehicle_id, lat, lon, speed, heading, ignition, odometer, source, recorded_at,
         gsm_signal, fuel_liters, sats, imei, io_json
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'teltonika', ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       posId,
       vehicleId,
@@ -360,6 +364,7 @@ router.post("/ingest", requireIngestToken, async (req, res, next) => {
       input.heading ?? 0,
       ignitionValue(input),
       odometer,
+      adapter.transportType,
       recordedAt,
       gsmSignal,
       fuelLiters,
@@ -751,9 +756,25 @@ router.get("/features/:imei", (req, res, next) => {
     const imei = req.params.imei;
 
     const device = db
-      .prepare("SELECT id, vehicle_id, client_id, device_model, capabilities, last_seen_at FROM gps_devices WHERE device_identifier = ?")
+      .prepare(`
+        SELECT id, vehicle_id, client_id, device_type, device_model, vendor, brand, protocol,
+               adapter_key, capabilities, last_seen_at
+        FROM gps_devices WHERE device_identifier = ?
+      `)
       .get(imei) as
-      | { id: string; vehicle_id: string | null; client_id: string | null; device_model: string | null; capabilities: string | null; last_seen_at: string | null }
+      | {
+          id: string;
+          vehicle_id: string | null;
+          client_id: string | null;
+          device_type: string | null;
+          device_model: string | null;
+          vendor: string | null;
+          brand: string | null;
+          protocol: string | null;
+          adapter_key: string | null;
+          capabilities: string | null;
+          last_seen_at: string | null;
+        }
       | undefined;
     if (!device?.vehicle_id) {
       return res.status(404).json({ error: "Unknown or unbound device", details: `No vehicle bound to IMEI '${imei}'` });
@@ -794,6 +815,11 @@ router.get("/features/:imei", (req, res, next) => {
         vehicle_id: device.vehicle_id,
         client_id: device.client_id,
         device_model: device.device_model ?? null,
+        vendor: device.vendor ?? null,
+        brand: device.brand ?? null,
+        protocol: device.protocol ?? null,
+        adapter_key: device.adapter_key ?? null,
+        adapter: adapterInfo(resolveDeviceAdapter(device.adapter_key, device.device_type)),
         capabilities: parseCapabilities(device.capabilities),
         vehicle_number: vehicle?.vehicle_number ?? null,
         registration_number: vehicle?.registration_number ?? null,

@@ -6,6 +6,11 @@ import { requireAuth, apiKeyOrAuth } from "../middleware/auth";
 import { requireRole } from "../middleware/rbac";
 import { writeAudit } from "../utils/audit";
 import { evaluateTelemetryAlerts, persistFleetAlerts, type PreviousTelemetry } from "../services/fleetAlerts";
+import {
+  adapterInfo,
+  getDeviceAdapter,
+  resolveDeviceAdapter,
+} from "../services/deviceAdapters";
 
 const router = Router();
 
@@ -360,11 +365,11 @@ router.get("/positions", (req, res, next) => {
 
 /**
  * GET /api/v1/gps/devices
- * List registered GPS telemetry devices (MeshSat / Teltonika)
+ * List registered GPS telemetry devices across all vendors.
  */
 router.get("/devices", (req, res, next) => {
   try {
-    const { deviceType } = req.query;
+    const { deviceType, vendor, adapterKey, status } = req.query;
     let query = `
       SELECT
         gd.*,
@@ -381,9 +386,27 @@ router.get("/devices", (req, res, next) => {
       query += " AND gd.device_type = ?";
       params.push(deviceType);
     }
+    if (vendor) {
+      query += " AND gd.vendor = ?";
+      params.push(vendor);
+    }
+    if (adapterKey) {
+      query += " AND gd.adapter_key = ?";
+      params.push(adapterKey);
+    }
+    if (status) {
+      query += " AND gd.status = ?";
+      params.push(status);
+    }
     query += " ORDER BY gd.created_at DESC";
 
-    res.json({ data: db.prepare(query).all(...params) });
+    const rows = db.prepare(query).all(...params) as Record<string, unknown>[];
+    res.json({
+      data: rows.map((row) => ({
+        ...row,
+        adapter: adapterInfo(resolveDeviceAdapter(row.adapter_key as string | null, row.device_type as string | null)),
+      })),
+    });
   } catch (e) {
     next(e);
   }
@@ -392,7 +415,19 @@ router.get("/devices", (req, res, next) => {
 const registerDeviceSchema = z.object({
   deviceIdentifier: z.string().min(1),
   vehicleId: z.string().optional(),
-  deviceType: z.enum(["meshsat", "teltonika"]).optional(),
+  deviceType: z.string().optional(),
+  deviceModel: z.string().optional(),
+  vendor: z.string().optional(),
+  brand: z.string().optional(),
+  protocol: z.string().optional(),
+  adapterKey: z.string().optional(),
+  capabilities: z.object({
+    has_fuel_rs232: z.boolean().optional(),
+    has_can_j1939: z.boolean().optional(),
+    has_ble_sensors: z.boolean().optional(),
+    has_camera: z.boolean().optional(),
+    dout_count: z.number().int().min(0).max(16).optional(),
+  }).optional(),
   status: z.enum(["active", "inactive", "maintenance"]).default("active"),
 });
 
@@ -405,26 +440,81 @@ router.post("/devices", requireRole("admin", "fleet_admin", "fleet_manager"), (r
     const input = registerDeviceSchema.parse(req.body);
 
     const existing = db.prepare("SELECT * FROM gps_devices WHERE device_identifier = ?").get(input.deviceIdentifier) as any;
+    const adapter = input.adapterKey
+      ? getDeviceAdapter(input.adapterKey)
+      : input.deviceType
+        ? resolveDeviceAdapter(null, input.deviceType)
+        : resolveDeviceAdapter(existing?.adapter_key, existing?.device_type);
+    if (!adapter) return res.status(400).json({ error: `Unknown adapter '${input.adapterKey}'` });
+
+    const vehicleId = input.vehicleId !== undefined ? (input.vehicleId || null) : (existing?.vehicle_id ?? null);
+    const adapterChanged = !!existing && adapter.key !== existing.adapter_key;
+    const vendor = input.vendor?.trim() || (adapterChanged ? adapter.vendor : existing?.vendor) || adapter.vendor;
+    const brand = input.brand?.trim() || (adapterChanged ? adapter.vendor : existing?.brand) || vendor;
+    const deviceModel = input.deviceModel?.trim() ||
+      (adapterChanged ? adapter.defaultModel : existing?.device_model) || adapter.defaultModel;
+    const protocol = input.protocol?.trim() ||
+      (adapterChanged ? adapter.protocol : existing?.protocol) || adapter.protocol;
+    const capabilities = input.capabilities
+      ? JSON.stringify(input.capabilities)
+      : adapterChanged
+        ? JSON.stringify(adapter.defaultCapabilities)
+        : existing?.capabilities || JSON.stringify(adapter.defaultCapabilities);
 
     let devId: string;
     if (existing) {
       devId = existing.id;
       db.prepare(`
         UPDATE gps_devices
-        SET vehicle_id = ?, status = ?, device_type = COALESCE(?, device_type), updated_at = datetime('now')
+        SET vehicle_id = ?, status = ?, device_type = ?, device_model = ?, vendor = ?, brand = ?,
+            protocol = ?, adapter_key = ?, capabilities = ?, updated_at = datetime('now')
         WHERE id = ?
-      `).run(input.vehicleId || null, input.status, input.deviceType ?? null, devId);
+      `).run(
+        vehicleId,
+        input.status,
+        adapter.transportType,
+        deviceModel,
+        vendor,
+        brand,
+        protocol,
+        adapter.key,
+        capabilities,
+        devId,
+      );
     } else {
       devId = uuid();
+      const client = vehicleId
+        ? (db.prepare("SELECT client_id FROM vehicles WHERE id = ?").get(vehicleId) as { client_id: string | null } | undefined)
+        : undefined;
       db.prepare(`
-        INSERT INTO gps_devices (id, vehicle_id, device_identifier, device_type, status)
-        VALUES (?, ?, ?, ?, ?)
-      `).run(devId, input.vehicleId || null, input.deviceIdentifier, input.deviceType ?? "meshsat", input.status);
+        INSERT INTO gps_devices (
+          id, vehicle_id, device_identifier, device_type, device_model,
+          vendor, brand, protocol, adapter_key, capabilities, client_id, status
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        devId,
+        vehicleId,
+        input.deviceIdentifier,
+        adapter.transportType,
+        deviceModel,
+        vendor,
+        brand,
+        protocol,
+        adapter.key,
+        capabilities,
+        client?.client_id ?? null,
+        input.status,
+      );
     }
 
-    // Update vehicle's gps_device_id reference if vehicleId provided
-    if (input.vehicleId) {
-      db.prepare("UPDATE vehicles SET gps_device_id = ? WHERE id = ?").run(devId, input.vehicleId);
+    // A vehicle has one active tracker; release any other binding first.
+    if (vehicleId) {
+      db.prepare("UPDATE gps_devices SET vehicle_id = NULL, updated_at = datetime('now') WHERE vehicle_id = ? AND id != ?")
+        .run(vehicleId, devId);
+      db.prepare("UPDATE vehicles SET gps_device_id = ?, updated_at = datetime('now') WHERE id = ?").run(devId, vehicleId);
+    } else if (existing?.vehicle_id) {
+      db.prepare("UPDATE vehicles SET gps_device_id = NULL, updated_at = datetime('now') WHERE id = ? AND gps_device_id = ?")
+        .run(existing.vehicle_id, devId);
     }
 
     writeAudit({
@@ -432,7 +522,7 @@ router.post("/devices", requireRole("admin", "fleet_admin", "fleet_manager"), (r
       action: existing ? "GPS_DEVICE_UPDATED" : "GPS_DEVICE_REGISTERED",
       entity: "gps_devices",
       entityId: devId,
-      newValue: input,
+      newValue: { ...input, adapterKey: adapter.key, vendor, brand, deviceModel, protocol },
     });
 
     const result = db.prepare(`
@@ -440,9 +530,14 @@ router.post("/devices", requireRole("admin", "fleet_admin", "fleet_manager"), (r
       FROM gps_devices gd
       LEFT JOIN vehicles v ON v.id = gd.vehicle_id
       WHERE gd.id = ?
-    `).get(devId);
+    `).get(devId) as Record<string, unknown>;
 
-    res.status(existing ? 200 : 201).json({ data: result });
+    res.status(existing ? 200 : 201).json({
+      data: {
+        ...result,
+        adapter: adapterInfo(adapter),
+      },
+    });
   } catch (e) {
     next(e);
   }

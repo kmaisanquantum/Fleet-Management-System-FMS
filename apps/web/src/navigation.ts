@@ -56,6 +56,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: "Device Management",
     items: [
+      { to: "/device-inventory", label: "Device Inventory", keywords: ["device", "tracker", "vendor", "brand", "model", "imei"] },
       { to: "/device-configurator", label: "FMB125 Configurator", keywords: ["tracker", "imei", "config", "fmb125"] },
       { to: "/cameras", label: "Cameras", keywords: ["camera", "feed", "snapshot"] },
     ],

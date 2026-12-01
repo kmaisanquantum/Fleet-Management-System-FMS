@@ -2,7 +2,8 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import { deviceConfigApi, type BulkConfigResult } from "../api/deviceConfig";
-import { telemetryApi, type TelemetryLatest } from "../api/telemetry";
+import { deviceInventoryApi } from "../api/deviceInventory";
+import { telemetryApi, type DeviceAdapterInfo, type TelemetryLatest } from "../api/telemetry";
 import { useAuth } from "../context/AuthContext";
 import { Driver, Vehicle } from "../types";
 
@@ -13,6 +14,7 @@ export default function Vehicles() {
   const canBulkConfigure = !!user && BULK_COMMAND_ROLES.has(user.role);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [drivers, setDrivers] = useState<Driver[]>([]);
+  const [adapters, setAdapters] = useState<DeviceAdapterInfo[]>([]);
   const [latest, setLatest] = useState<Record<string, TelemetryLatest>>({});
   const [selected, setSelected] = useState<string[]>([]);
   const [bulkPreset, setBulkPreset] = useState("reporting_interval");
@@ -37,8 +39,11 @@ export default function Vehicles() {
   const [department, setDepartment] = useState("Operations");
   const [location, setLocation] = useState("Port Moresby (POM)");
   const [gpsImei, setGpsImei] = useState("");
-  const [gpsDeviceType, setGpsDeviceType] = useState<"meshsat" | "teltonika">("meshsat");
-  const [gpsDeviceModel, setGpsDeviceModel] = useState<"FMB125" | "FMC130" | "FMC650" | "FMB920" | "DUALCAM">("FMB125");
+  const [gpsDeviceAdapterKey, setGpsDeviceAdapterKey] = useState("generic-http");
+  const [gpsDeviceVendor, setGpsDeviceVendor] = useState("");
+  const [gpsDeviceBrand, setGpsDeviceBrand] = useState("");
+  const [gpsDeviceModel, setGpsDeviceModel] = useState("");
+  const [gpsDeviceProtocol, setGpsDeviceProtocol] = useState("");
   const [gpsDeviceStatus, setGpsDeviceStatus] = useState<"active" | "inactive" | "maintenance">("active");
   const [assignedDriverId, setAssignedDriverId] = useState("");
 
@@ -47,10 +52,12 @@ export default function Vehicles() {
       api.get<{ data: Vehicle[] }>("/vehicles"),
       api.get<{ data: Driver[] }>("/drivers"),
       telemetryApi.latest().catch(() => ({ data: [] as TelemetryLatest[] })),
+      deviceInventoryApi.adapters().catch(() => ({ data: [] as DeviceAdapterInfo[] })),
     ])
-      .then(([vehRes, drvRes, latestRes]) => {
+      .then(([vehRes, drvRes, latestRes, adapterRes]) => {
         setVehicles(vehRes.data || []);
         setDrivers(drvRes.data || []);
+        setAdapters(adapterRes.data || []);
         const byVehicle: Record<string, TelemetryLatest> = {};
         for (const row of latestRes.data || []) {
           if (row.imei) byVehicle[row.vehicle_id] = row;
@@ -77,8 +84,11 @@ export default function Vehicles() {
     setDepartment("Operations");
     setLocation("Port Moresby (POM)");
     setGpsImei("");
-    setGpsDeviceType("meshsat");
-    setGpsDeviceModel("FMB125");
+    setGpsDeviceAdapterKey("generic-http");
+    setGpsDeviceVendor("");
+    setGpsDeviceBrand("");
+    setGpsDeviceModel("");
+    setGpsDeviceProtocol("");
     setGpsDeviceStatus("active");
     setAssignedDriverId("");
   };
@@ -100,8 +110,14 @@ export default function Vehicles() {
     setDepartment(v.department || "");
     setLocation(v.location || "");
     setGpsImei(v.gps_imei || "");
-    setGpsDeviceType(v.gps_device_type || "meshsat");
-    setGpsDeviceModel(v.gps_device_model || "FMB125");
+    setGpsDeviceAdapterKey(
+      v.gps_device_adapter_key ||
+      (v.gps_device_type === "teltonika" ? "teltonika-codec12" : v.gps_device_type === "meshsat" ? "meshsat-json" : "generic-http")
+    );
+    setGpsDeviceVendor(v.gps_device_vendor || "");
+    setGpsDeviceBrand(v.gps_device_brand || "");
+    setGpsDeviceModel(v.gps_device_model || "");
+    setGpsDeviceProtocol(v.gps_device_protocol || "");
     setGpsDeviceStatus(v.gps_device_status || "active");
     setAssignedDriverId(v.assigned_driver_id || "");
     setShowModal(true);
@@ -110,6 +126,15 @@ export default function Vehicles() {
   const handleCloseModal = () => {
     setShowModal(false);
     resetForm();
+  };
+
+  const selectGpsAdapter = (key: string) => {
+    const adapter = adapters.find((item) => item.key === key);
+    setGpsDeviceAdapterKey(key);
+    setGpsDeviceVendor((current) => current || adapter?.vendor || "");
+    setGpsDeviceBrand((current) => current || adapter?.vendor || "");
+    setGpsDeviceModel((current) => current || adapter?.default_model || "");
+    setGpsDeviceProtocol((current) => current || adapter?.protocol || "");
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -127,8 +152,11 @@ export default function Vehicles() {
         location,
         ...(editingId ? {} : { status: "active", ownership: "owned" }),
         gpsImei: gpsImei.trim(),
-        gpsDeviceType,
-        gpsDeviceModel,
+        gpsDeviceAdapterKey,
+        gpsDeviceVendor: gpsDeviceVendor.trim(),
+        gpsDeviceBrand: gpsDeviceBrand.trim(),
+        gpsDeviceModel: gpsDeviceModel.trim(),
+        gpsDeviceProtocol: gpsDeviceProtocol.trim(),
         gpsDeviceStatus,
       };
 
@@ -400,9 +428,9 @@ export default function Vehicles() {
                     <span className={`pill ${device.online ? "bg-emerald-500/15 text-emerald-400" : "bg-signal-red/15 text-signal-red"}`}>
                       {device.online ? "Online" : "Offline"}
                     </span>
-                  ) : v.gps_device_model || v.gps_device_type ? (
+                  ) : v.gps_device_model || v.gps_device_vendor || v.gps_device_type ? (
                     <span className="text-[11px] text-ink-500">
-                      {[v.gps_device_model, v.gps_device_type, v.gps_device_status].filter(Boolean).join(" · ")}
+                      {[v.gps_device_vendor, v.gps_device_model, v.gps_device_status].filter(Boolean).join(" · ")}
                     </span>
                   ) : (
                     <span className="text-xs text-ink-500">—</span>
@@ -436,7 +464,7 @@ export default function Vehicles() {
                 </td>
                 <td className="px-4 py-3 text-right">
                   <div className="flex items-center justify-end gap-2">
-                    {imei && (
+                    {imei && v.gps_device_adapter_key === "teltonika-codec12" && (
                       <Link
                         to={`/device-configurator/${encodeURIComponent(imei)}`}
                         className="px-2 py-1 text-xs font-medium text-sky-400 hover:text-sky-300 hover:bg-base-800 rounded"
@@ -520,31 +548,51 @@ export default function Vehicles() {
                     placeholder="354018111234567"
                   />
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   <div>
-                    <label className="label">Device Type</label>
-                    <select
-                      className="input"
-                      value={gpsDeviceType}
-                      onChange={(e) => setGpsDeviceType(e.target.value as "meshsat" | "teltonika")}
-                    >
-                      <option value="meshsat">MeshSat</option>
-                      <option value="teltonika">Teltonika</option>
+                    <label className="label">Integration Adapter</label>
+                    <select className="input" value={gpsDeviceAdapterKey} onChange={(e) => selectGpsAdapter(e.target.value)}>
+                      {adapters.length === 0 && <option value="generic-http">Generic HTTP / JSON</option>}
+                      {adapters.map((adapter) => (
+                        <option key={adapter.key} value={adapter.key}>{adapter.label}</option>
+                      ))}
                     </select>
                   </div>
                   <div>
-                    <label className="label">Device Model</label>
-                    <select
+                    <label className="label">Vendor</label>
+                    <input
+                      className="input"
+                      value={gpsDeviceVendor}
+                      onChange={(e) => setGpsDeviceVendor(e.target.value)}
+                      placeholder="e.g. Queclink"
+                    />
+                  </div>
+                  <div>
+                    <label className="label">Brand</label>
+                    <input
+                      className="input"
+                      value={gpsDeviceBrand}
+                      onChange={(e) => setGpsDeviceBrand(e.target.value)}
+                      placeholder="e.g. Queclink"
+                    />
+                  </div>
+                  <div>
+                    <label className="label">Model</label>
+                    <input
                       className="input"
                       value={gpsDeviceModel}
-                      onChange={(e) => setGpsDeviceModel(e.target.value as "FMB125" | "FMC130" | "FMC650" | "FMB920" | "DUALCAM")}
-                    >
-                      <option value="FMB125">FMB125</option>
-                      <option value="FMC130">FMC130</option>
-                      <option value="FMC650">FMC650</option>
-                      <option value="FMB920">FMB920</option>
-                      <option value="DUALCAM">DUALCAM</option>
-                    </select>
+                      onChange={(e) => setGpsDeviceModel(e.target.value)}
+                      placeholder="e.g. GV75"
+                    />
+                  </div>
+                  <div>
+                    <label className="label">Protocol</label>
+                    <input
+                      className="input font-mono"
+                      value={gpsDeviceProtocol}
+                      onChange={(e) => setGpsDeviceProtocol(e.target.value)}
+                      placeholder="e.g. http-json"
+                    />
                   </div>
                   <div>
                     <label className="label">Device Status</label>

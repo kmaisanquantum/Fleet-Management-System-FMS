@@ -179,6 +179,20 @@ export interface DeviceCapabilities {
   dout_count?: number;
 }
 
+/** Vendor/protocol adapter metadata exposed by the API. */
+export interface DeviceAdapterInfo {
+  key: string;
+  label: string;
+  description: string;
+  vendor: string;
+  protocol: string;
+  transport_type: string;
+  default_model: string;
+  supports_configuration: boolean;
+  supports_commands: boolean;
+  default_capabilities: DeviceCapabilities;
+}
+
 export interface IoFeature {
   io_id: number;
   feature_key: string;
@@ -206,6 +220,12 @@ export interface DeviceFeatures {
   client_id: string | null;
   /** Tracker hardware model, e.g. "FMB125". */
   device_model: string | null;
+  vendor: string | null;
+  brand: string | null;
+  protocol: string | null;
+  adapter_key: string | null;
+  /** Integration adapter; drives which configuration/command tabs are available. */
+  adapter: DeviceAdapterInfo | null;
   /** Hardware capability flags; null when the device has none recorded. */
   capabilities: DeviceCapabilities | null;
   vehicle_number: string | null;

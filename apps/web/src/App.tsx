@@ -25,6 +25,7 @@ import TelemetryLive from "./pages/TelemetryLive";
 import TelemetryReport from "./pages/TelemetryReport";
 import DeviceTelemetry from "./pages/DeviceTelemetry";
 import DeviceConfigurator from "./pages/DeviceConfigurator";
+import DeviceInventory from "./pages/DeviceInventory";
 import FleetReports from "./pages/FleetReports";
 import AlertsSettings from "./pages/AlertsSettings";
 import FuelCards from "./pages/FuelCards";
@@ -99,6 +100,7 @@ function AppRoutes() {
 
           <Route path="/fleet-consumption" element={<DivisionConsumption />} />
           <Route path="/vehicles" element={<Vehicles />} />
+          <Route path="/device-inventory" element={<DeviceInventory />} />
           <Route path="/device-configurator" element={<DeviceConfigurator />} />
           <Route path="/device-configurator/:imei" element={<DeviceConfigurator />} />
           <Route path="/drivers" element={<Drivers />} />
