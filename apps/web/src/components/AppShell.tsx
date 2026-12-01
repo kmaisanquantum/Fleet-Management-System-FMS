@@ -20,7 +20,7 @@ export default function AppShell() {
   const groups = visibleNavGroups(user?.role);
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-base-950">
+    <div className="min-h-screen flex flex-col lg:h-screen lg:flex-row lg:overflow-hidden bg-base-950">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded focus:bg-amber-400 focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#070B14]"
@@ -65,7 +65,7 @@ export default function AppShell() {
 
       {/* Navigation Sidebar Drawer */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 shrink-0 border-r border-base-700 bg-base-900 flex flex-col transform transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-64 shrink-0 border-r border-base-700 bg-base-900 flex flex-col transform transition-transform duration-200 ease-in-out lg:static lg:h-full lg:translate-x-0 ${
           navOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -91,7 +91,7 @@ export default function AppShell() {
             </svg>
           </button>
         </div>
-        <nav className="flex-1 overflow-y-auto py-3">
+        <nav className="flex-1 min-h-0 overflow-y-auto py-3">
           {groups.map((group) => (
             <div key={group.title} className="mb-4">
               <div className="px-5 mb-1 text-[11px] uppercase tracking-widest text-ink-500 font-medium">{group.title}</div>
@@ -131,7 +131,7 @@ export default function AppShell() {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 overflow-y-auto">
+      <main className="flex-1 min-w-0 overflow-y-auto">
         <div className="sticky top-0 z-20 border-b border-base-700 bg-base-950/95 backdrop-blur">
           <div className="max-w-[1400px] mx-auto px-4 lg:px-8 py-3 flex items-center gap-3">
             <Breadcrumbs role={user?.role} />
