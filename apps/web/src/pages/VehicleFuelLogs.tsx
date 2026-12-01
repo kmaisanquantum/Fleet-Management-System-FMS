@@ -1,6 +1,8 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
+import { TablePagination, TableToolbar } from "../components/TableControls";
+import { useTableQuery } from "../hooks/useTableQuery";
 import { Driver, Vehicle, VehicleFuelLog } from "../types";
 
 export default function VehicleFuelLogs() {
@@ -10,6 +12,7 @@ export default function VehicleFuelLogs() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
+  const { search, setSearch, page, pageSize, totalPages, filtered, pageItems, setPage } = useTableQuery(logs);
 
   const [vehicleId, setVehicleId] = useState("");
   const [driverId, setDriverId] = useState("");
@@ -83,6 +86,14 @@ export default function VehicleFuelLogs() {
         <button className="btn-primary" onClick={() => setShowModal(true)}>+ Log Vehicle Fuel</button>
       </div>
 
+      <TableToolbar
+        search={search}
+        onSearchChange={setSearch}
+        placeholder="Search fuel logs by vehicle, driver, station or date…"
+        label="Search fuel logs"
+        total={filtered.length}
+        noun="fuel log"
+      />
       <div className="panel overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="bg-base-900 border-b border-base-700 text-ink-400 uppercase text-xs">
@@ -99,7 +110,7 @@ export default function VehicleFuelLogs() {
             </tr>
           </thead>
           <tbody className="divide-y divide-base-800 text-ink-200">
-            {Array.isArray(logs) && logs.map((l) => (
+            {pageItems.map((l) => (
               <tr key={l.id} className="hover:bg-base-800/50">
                 <td className="px-4 py-3">{l.date}</td>
                 <td className="px-4 py-3 font-semibold">
@@ -124,12 +135,22 @@ export default function VehicleFuelLogs() {
                 <td className="px-4 py-3 font-mono text-brand">{l.l_per_100km ? `${l.l_per_100km} L` : "—"}</td>
               </tr>
             ))}
-            {(!Array.isArray(logs) || logs.length === 0) && (
-              <tr><td colSpan={9} className="px-4 py-6 text-center text-ink-500">No vehicle fuel logs recorded.</td></tr>
+            {filtered.length === 0 && (
+              <tr><td colSpan={9} className="px-4 py-6 text-center text-ink-500">
+                {logs.length === 0 ? "No vehicle fuel logs recorded." : "No records match your search."}
+              </td></tr>
             )}
           </tbody>
         </table>
       </div>
+
+      <TablePagination
+        page={page}
+        totalPages={totalPages}
+        totalItems={filtered.length}
+        pageSize={pageSize}
+        onPageChange={setPage}
+      />
 
       {showModal && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">

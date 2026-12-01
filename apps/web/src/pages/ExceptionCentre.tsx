@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { apiGet, apiPatch } from "../api/client";
+import { useFocusTrap } from "../hooks/useFocusTrap";
 
 interface FleetException {
   id: string;
@@ -33,21 +34,29 @@ interface ExceptionDetailResponse {
 }
 
 export default function ExceptionCentre() {
-  const [searchParams] = useSearchParams();
-  const searchParam = searchParams.get("search");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const searchParam = searchParams.get("search") ?? "";
+  const severityParam = searchParams.get("severity") ?? "all";
+  const categoryParam = searchParams.get("category") ?? "all";
+  const statusParam = searchParams.get("status") ?? (searchParam ? "all" : "open");
   const [exceptions, setExceptions] = useState<FleetException[]>([]);
   const [summary, setSummary] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [activeSeverity, setActiveSeverity] = useState<string>("all");
-  const [activeCategory, setActiveCategory] = useState<string>("all");
-  const [activeStatus, setActiveStatus] = useState<string>(() =>
-    searchParam ? "all" : "open"
-  );
-  const [search, setSearch] = useState(() => searchParam ?? "");
+  const [activeSeverity, setActiveSeverity] = useState<string>(severityParam);
+  const [activeCategory, setActiveCategory] = useState<string>(categoryParam);
+  const [activeStatus, setActiveStatus] = useState<string>(statusParam);
+  const [search, setSearch] = useState(searchParam);
 
   // Detail drawer state
   const [selectedException, setSelectedException] = useState<any | null>(null);
   const [drawerLoading, setDrawerLoading] = useState(false);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const drawerCloseRef = useRef<HTMLButtonElement>(null);
+
+  useFocusTrap(Boolean(selectedException || drawerLoading), drawerRef, {
+    initialFocusRef: drawerCloseRef,
+    onEscape: () => setSelectedException(null),
+  });
 
   // Form state
   const [updateStatus, setUpdateStatus] = useState<string>("investigating");
@@ -56,9 +65,50 @@ export default function ExceptionCentre() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    setSearch(searchParam ?? "");
-    if (searchParam !== null) setActiveStatus("all");
-  }, [searchParam]);
+    setSearch(searchParam);
+    setActiveSeverity(severityParam);
+    setActiveCategory(categoryParam);
+    setActiveStatus(statusParam);
+  }, [searchParam, severityParam, categoryParam, statusParam]);
+
+  function updateFilters(next: { severity?: string; category?: string; status?: string; search?: string }) {
+    const params = new URLSearchParams(searchParams);
+    const defaults: Record<string, string> = { severity: "all", category: "all", status: "open", search: "" };
+    const hasSearch = Boolean(params.get("search"));
+    for (const [key, value] of Object.entries(next)) {
+      if (value === undefined) continue;
+      const isImplicitDefault = value === defaults[key] && !(key === "status" && hasSearch);
+      if (!value || isImplicitDefault) params.delete(key);
+      else params.set(key, value);
+    }
+    setSearchParams(params, { replace: true });
+  }
+
+  function applySeverity(severity: string) {
+    setActiveSeverity(severity);
+    setActiveStatus("open");
+    updateFilters({ severity, status: "open" });
+  }
+
+  function applyStatus(status: string) {
+    setActiveStatus(status);
+    updateFilters({ status });
+  }
+
+  function applyCategory(category: string) {
+    setActiveCategory(category);
+    updateFilters({ category });
+  }
+
+  function applySearch(value: string) {
+    setSearch(value);
+    const params = new URLSearchParams(searchParams);
+    if (value) params.set("search", value);
+    else params.delete("search");
+    if (value || activeStatus !== "open") params.set("status", activeStatus);
+    else params.delete("status");
+    setSearchParams(params, { replace: true });
+  }
 
   useEffect(() => {
     loadExceptions();
@@ -146,7 +196,7 @@ export default function ExceptionCentre() {
       {summary && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <button
-            onClick={() => { setActiveSeverity("all"); setActiveStatus("open"); }}
+            onClick={() => applySeverity("all")}
             className={`p-4 rounded-xl border text-left transition-all ${
               activeSeverity === "all" ? "bg-base-900 border-brand" : "bg-base-900 border-base-700"
             }`}
@@ -156,7 +206,7 @@ export default function ExceptionCentre() {
           </button>
 
           <button
-            onClick={() => { setActiveSeverity("critical"); setActiveStatus("open"); }}
+            onClick={() => applySeverity("critical")}
             className={`p-4 rounded-xl border text-left transition-all ${
               activeSeverity === "critical" ? "bg-red-500/15 border-red-500" : "bg-base-900 border-red-500/20"
             }`}
@@ -166,7 +216,7 @@ export default function ExceptionCentre() {
           </button>
 
           <button
-            onClick={() => { setActiveSeverity("warning"); setActiveStatus("open"); }}
+            onClick={() => applySeverity("warning")}
             className={`p-4 rounded-xl border text-left transition-all ${
               activeSeverity === "warning" ? "bg-amber-400/10 border-brand" : "bg-base-900 border-brand/20"
             }`}
@@ -176,7 +226,7 @@ export default function ExceptionCentre() {
           </button>
 
           <button
-            onClick={() => { setActiveSeverity("info"); setActiveStatus("open"); }}
+            onClick={() => applySeverity("info")}
             className={`p-4 rounded-xl border text-left transition-all ${
               activeSeverity === "info" ? "bg-blue-500/15 border-blue-500" : "bg-base-900 border-blue-500/20"
             }`}
@@ -194,7 +244,7 @@ export default function ExceptionCentre() {
           {["open", "investigating", "resolved", "dismissed", "all"].map((statusKey) => (
             <button
               key={statusKey}
-              onClick={() => setActiveStatus(statusKey)}
+              onClick={() => applyStatus(statusKey)}
               className={`pb-2 capitalize border-b-2 font-medium transition-colors ${
                 activeStatus === statusKey
                   ? "border-brand text-brand"
@@ -212,7 +262,7 @@ export default function ExceptionCentre() {
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
-              onClick={() => setActiveCategory(cat)}
+              onClick={() => applyCategory(cat)}
               className={`px-3 py-1 rounded-full text-xs font-medium capitalize transition-colors ${
                 activeCategory === cat
                   ? "bg-amber-400 text-[#070B14] font-bold"
@@ -229,12 +279,12 @@ export default function ExceptionCentre() {
             className="input text-xs w-full md:w-80"
             placeholder="Search by vehicle, rule, driver or description"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => applySearch(event.target.value)}
           />
           {search && (
             <button
               type="button"
-              onClick={() => setSearch("")}
+              onClick={() => applySearch("")}
               className="text-xs text-ink-400 hover:text-ink-100 underline"
             >
               Clear search
@@ -327,7 +377,14 @@ export default function ExceptionCentre() {
       {/* Exception Detail Side Drawer */}
       {(selectedException || drawerLoading) && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm">
-          <div className="w-full max-w-xl bg-base-900 h-full overflow-y-auto border-l border-base-700 p-6 space-y-6 flex flex-col justify-between">
+          <div
+            ref={drawerRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Exception investigation"
+            className="w-full max-w-xl bg-base-900 h-full overflow-y-auto border-l border-base-700 p-6 space-y-6 flex flex-col justify-between"
+          >
             {drawerLoading ? (
               <div className="text-ink-400 py-12 text-center">Loading supporting details…</div>
             ) : selectedException && (
@@ -339,7 +396,13 @@ export default function ExceptionCentre() {
                       <div className="text-xs font-mono text-brand uppercase font-bold">{selectedException.rule_code}</div>
                       <h2 className="text-lg font-bold text-ink-100 mt-1">Exception Investigation</h2>
                     </div>
-                    <button onClick={() => setSelectedException(null)} className="text-ink-400 hover:text-ink-100 text-xl font-bold">
+                    <button
+                      ref={drawerCloseRef}
+                      type="button"
+                      onClick={() => setSelectedException(null)}
+                      className="text-ink-400 hover:text-ink-100 text-xl font-bold"
+                      aria-label="Close exception details"
+                    >
                       &times;
                     </button>
                   </div>

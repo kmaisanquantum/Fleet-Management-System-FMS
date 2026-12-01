@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useFocusTrap } from "../hooks/useFocusTrap";
 
 const HELP_EVENT = "fms:open-help";
 
@@ -24,6 +25,13 @@ export function HelpButton() {
 
 export default function HelpDialog() {
   const [open, setOpen] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useFocusTrap(open, dialogRef, {
+    initialFocusRef: closeRef,
+    onEscape: () => setOpen(false),
+  });
 
   useEffect(() => {
     function show() {
@@ -52,6 +60,8 @@ export default function HelpDialog() {
   return (
     <div className="fixed inset-0 z-[90] flex items-start justify-center bg-black/70 p-4 pt-[10vh]" onMouseDown={() => setOpen(false)}>
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="w-full max-w-lg rounded-xl border border-base-700 bg-base-900 p-5 shadow-2xl"
         role="dialog"
         aria-modal="true"
@@ -66,6 +76,7 @@ export default function HelpDialog() {
             </h2>
           </div>
           <button
+            ref={closeRef}
             type="button"
             onClick={() => setOpen(false)}
             className="rounded border border-base-600 px-1.5 py-0.5 text-[11px] text-ink-500 hover:text-ink-100"

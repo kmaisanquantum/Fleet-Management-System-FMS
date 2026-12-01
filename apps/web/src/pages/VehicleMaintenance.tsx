@@ -1,6 +1,8 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
+import { TablePagination, TableToolbar } from "../components/TableControls";
+import { useTableQuery } from "../hooks/useTableQuery";
 import { Vehicle, VehicleMaintenance } from "../types";
 
 export default function VehicleMaintenancePage() {
@@ -9,6 +11,7 @@ export default function VehicleMaintenancePage() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
+  const { search, setSearch, page, pageSize, totalPages, filtered, pageItems, setPage } = useTableQuery(maintenanceRecords);
 
   const [vehicleId, setVehicleId] = useState("");
   const [maintenanceType, setMaintenanceType] = useState<"scheduled_service" | "unscheduled_repair" | "inspection_fix" | "other">("scheduled_service");
@@ -72,6 +75,14 @@ export default function VehicleMaintenancePage() {
         <button className="btn-primary" onClick={() => setShowModal(true)}>+ Schedule Maintenance</button>
       </div>
 
+      <TableToolbar
+        search={search}
+        onSearchChange={setSearch}
+        placeholder="Search maintenance by vehicle, type, description or technician…"
+        label="Search maintenance records"
+        total={filtered.length}
+        noun="maintenance record"
+      />
       <div className="panel overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="bg-base-900 border-b border-base-700 text-ink-400 uppercase text-xs">
@@ -86,7 +97,7 @@ export default function VehicleMaintenancePage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-base-800 text-ink-200">
-            {Array.isArray(maintenanceRecords) && maintenanceRecords.map((m) => (
+            {pageItems.map((m) => (
               <tr key={m.id} className="hover:bg-base-800/50">
                 <td className="px-4 py-3 font-semibold">
                   <Link to={`/vehicles/${m.vehicle_id}`} className="text-brand hover:text-brand-strong">
@@ -105,12 +116,22 @@ export default function VehicleMaintenancePage() {
                 </td>
               </tr>
             ))}
-            {(!Array.isArray(maintenanceRecords) || maintenanceRecords.length === 0) && (
-              <tr><td colSpan={7} className="px-4 py-6 text-center text-ink-500">No vehicle maintenance records logged.</td></tr>
+            {filtered.length === 0 && (
+              <tr><td colSpan={7} className="px-4 py-6 text-center text-ink-500">
+                {maintenanceRecords.length === 0 ? "No vehicle maintenance records logged." : "No records match your search."}
+              </td></tr>
             )}
           </tbody>
         </table>
       </div>
+
+      <TablePagination
+        page={page}
+        totalPages={totalPages}
+        totalItems={filtered.length}
+        pageSize={pageSize}
+        onPageChange={setPage}
+      />
 
       {showModal && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">

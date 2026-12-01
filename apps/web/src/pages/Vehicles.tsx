@@ -4,6 +4,8 @@ import { api } from "../api/client";
 import { deviceConfigApi, type BulkConfigResult } from "../api/deviceConfig";
 import { deviceInventoryApi } from "../api/deviceInventory";
 import { telemetryApi, type DeviceAdapterInfo, type TelemetryLatest } from "../api/telemetry";
+import { TablePagination, TableToolbar } from "../components/TableControls";
+import { useTableQuery } from "../hooks/useTableQuery";
 import { useAuth } from "../context/AuthContext";
 import { Driver, Vehicle } from "../types";
 
@@ -29,6 +31,7 @@ export default function Vehicles() {
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
+  const { search, setSearch, page, pageSize, totalPages, filtered, pageItems, setPage } = useTableQuery(vehicles);
 
   const [vehicleNumber, setVehicleNumber] = useState("");
   const [registrationNumber, setRegistrationNumber] = useState("");
@@ -376,6 +379,15 @@ export default function Vehicles() {
         </div>
       )}
 
+      <TableToolbar
+        search={search}
+        onSearchChange={setSearch}
+        placeholder="Search vehicles, registration, IMEI, driver or department…"
+        label="Search vehicles"
+        total={filtered.length}
+        noun="vehicle"
+      />
+
       <div className="panel overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="bg-base-900 border-b border-base-700 text-ink-400 uppercase text-xs">
@@ -404,7 +416,7 @@ export default function Vehicles() {
             </tr>
           </thead>
           <tbody className="divide-y divide-base-800 text-ink-200">
-            {Array.isArray(vehicles) && vehicles.map((v) => {
+            {pageItems.map((v) => {
               const device = latest[v.id];
               const imei = device?.imei || v.gps_imei;
               return (
@@ -489,12 +501,22 @@ export default function Vehicles() {
               </tr>
               );
             })}
-            {(!Array.isArray(vehicles) || vehicles.length === 0) && (
-              <tr><td colSpan={13} className="px-4 py-6 text-center text-ink-500">No vehicles registered yet.</td></tr>
+            {filtered.length === 0 && (
+              <tr><td colSpan={13} className="px-4 py-6 text-center text-ink-500">
+                {vehicles.length === 0 ? "No vehicles registered yet." : "No vehicles match your search."}
+              </td></tr>
             )}
           </tbody>
         </table>
       </div>
+
+      <TablePagination
+        page={page}
+        totalPages={totalPages}
+        totalItems={filtered.length}
+        pageSize={pageSize}
+        onPageChange={setPage}
+      />
 
       {showModal && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">

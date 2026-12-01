@@ -1,6 +1,8 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
+import { TablePagination, TableToolbar } from "../components/TableControls";
+import { useTableQuery } from "../hooks/useTableQuery";
 import { Driver, Vehicle, VehicleAllocation } from "../types";
 
 export default function VehicleAllocations() {
@@ -10,6 +12,7 @@ export default function VehicleAllocations() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
+  const { search, setSearch, page, pageSize, totalPages, filtered, pageItems, setPage } = useTableQuery(allocations);
 
   const [vehicleId, setVehicleId] = useState("");
   const [driverId, setDriverId] = useState("");
@@ -75,6 +78,14 @@ export default function VehicleAllocations() {
         <button className="btn-primary" onClick={() => setShowModal(true)}>+ New Allocation</button>
       </div>
 
+      <TableToolbar
+        search={search}
+        onSearchChange={setSearch}
+        placeholder="Search allocations by vehicle, driver, department or custodian…"
+        label="Search allocations"
+        total={filtered.length}
+        noun="allocation"
+      />
       <div className="panel overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="bg-base-900 border-b border-base-700 text-ink-400 uppercase text-xs">
@@ -89,7 +100,7 @@ export default function VehicleAllocations() {
             </tr>
           </thead>
           <tbody className="divide-y divide-base-800 text-ink-200">
-            {Array.isArray(allocations) && allocations.map((a) => (
+            {pageItems.map((a) => (
               <tr key={a.id} className="hover:bg-base-800/50">
                 <td className="px-4 py-3 font-semibold">
                   <Link to={`/vehicles/${a.vehicle_id}`} className="text-brand hover:text-brand-strong">
@@ -124,12 +135,22 @@ export default function VehicleAllocations() {
                 </td>
               </tr>
             ))}
-            {(!Array.isArray(allocations) || allocations.length === 0) && (
-              <tr><td colSpan={7} className="px-4 py-6 text-center text-ink-500">No vehicle allocations recorded.</td></tr>
+            {filtered.length === 0 && (
+              <tr><td colSpan={7} className="px-4 py-6 text-center text-ink-500">
+                {allocations.length === 0 ? "No vehicle allocations recorded." : "No records match your search."}
+              </td></tr>
             )}
           </tbody>
         </table>
       </div>
+
+      <TablePagination
+        page={page}
+        totalPages={totalPages}
+        totalItems={filtered.length}
+        pageSize={pageSize}
+        onPageChange={setPage}
+      />
 
       {showModal && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
