@@ -206,8 +206,8 @@ export default function Settings() {
         <div
           className={`p-4 rounded-xl border text-xs font-medium ${
             message.type === "success"
-              ? "bg-emerald-950/60 border-emerald-500/50 text-emerald-400"
-              : "bg-red-950/60 border-red-500/50 text-red-400"
+              ? "bg-emerald-500/15 border-emerald-500/50 text-emerald-400"
+              : "bg-red-500/15 border-red-500/50 text-red-400"
           }`}
         >
           {message.text}
@@ -224,7 +224,7 @@ export default function Settings() {
                 <div className="space-y-1 max-w-lg">
                   <div className="text-sm font-semibold text-ink-100">{rule.label || rule.key}</div>
                   <div className="text-xs text-ink-400">{rule.description}</div>
-                  <div className="text-[10px] text-ink-500 font-mono">
+                  <div className="text-[11px] text-ink-500 font-mono">
                     Key: {rule.key} | Type: {rule.value_type}
                     {rule.updated_at && ` | Updated: ${new Date(rule.updated_at).toLocaleDateString()}`}
                   </div>
@@ -266,7 +266,7 @@ export default function Settings() {
 
           <div className="flex items-center justify-between pt-2">
             {!isAdmin ? (
-              <span className="text-xs text-amber-400">Viewing mode (Admin permissions required to modify system settings).</span>
+              <span className="text-xs text-brand">Viewing mode (Admin permissions required to modify system settings).</span>
             ) : (
               <span className="text-xs text-ink-500">Changes are immediately applied and recorded in the audit log.</span>
             )}
@@ -368,7 +368,7 @@ export default function Settings() {
                   <td className="whitespace-nowrap">
                     {isAdmin && (
                       <>
-                        <button onClick={() => saveIoRow(row)} className="text-xs text-amber-400 hover:underline mr-3">Save</button>
+                        <button onClick={() => saveIoRow(row)} className="text-xs text-brand hover:underline mr-3">Save</button>
                         <button onClick={() => deleteIoRow(row.id)} className="text-xs text-signal-red hover:underline">Delete</button>
                       </>
                     )}
@@ -465,7 +465,7 @@ export default function Settings() {
                   <td className="whitespace-nowrap">
                     {isAdmin && (
                       <>
-                        <button onClick={() => saveParamRow(row)} className="text-xs text-amber-400 hover:underline mr-3">Save</button>
+                        <button onClick={() => saveParamRow(row)} className="text-xs text-brand hover:underline mr-3">Save</button>
                         <button onClick={() => deleteParamRow(row.id)} className="text-xs text-signal-red hover:underline">Delete</button>
                       </>
                     )}

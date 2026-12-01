@@ -83,7 +83,7 @@ export default function VehicleAllocations() {
             {Array.isArray(allocations) && allocations.map((a) => (
               <tr key={a.id} className="hover:bg-base-800/50">
                 <td className="px-4 py-3 font-semibold">
-                  <Link to={`/vehicles/${a.vehicle_id}`} className="text-amber-400 hover:text-amber-300">
+                  <Link to={`/vehicles/${a.vehicle_id}`} className="text-brand hover:text-brand-strong">
                     {a.vehicle_number}
                   </Link>
                 </td>
@@ -91,7 +91,7 @@ export default function VehicleAllocations() {
                 <td className="px-4 py-3">{a.custodian || "—"}</td>
                 <td className="px-4 py-3">
                   {a.driver_id ? (
-                    <Link to={`/drivers/${a.driver_id}`} className="text-amber-400 hover:text-amber-300">
+                    <Link to={`/drivers/${a.driver_id}`} className="text-brand hover:text-brand-strong">
                       {a.driver_name}
                     </Link>
                   ) : (
@@ -102,14 +102,14 @@ export default function VehicleAllocations() {
                 <td className="px-4 py-3">
                   <span className={`px-2 py-0.5 text-xs rounded font-medium border ${
                     a.authorisation_status === "active"
-                      ? "bg-emerald-950 text-emerald-400 border-emerald-800"
+                      ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/40"
                       : "bg-base-800 text-ink-400 border-base-700"
                   }`}>
                     {a.authorisation_status}
                   </span>
                 </td>
                 <td className="px-4 py-3">
-                  <span className="px-2 py-0.5 text-xs rounded font-medium bg-emerald-950 text-emerald-400 border border-emerald-800">
+                  <span className="px-2 py-0.5 text-xs rounded font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/40">
                     {a.approval_status}
                   </span>
                 </td>

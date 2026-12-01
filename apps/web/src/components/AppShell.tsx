@@ -36,7 +36,7 @@ export default function AppShell() {
           aria-label="Go to dashboard"
         >
           <div className="font-display font-semibold text-base leading-tight text-ink-100">
-            Fleet <span className="text-amber-400">Management System</span>
+            Fleet <span className="text-brand">Management System</span>
           </div>
         </Link>
         <button
@@ -77,8 +77,8 @@ export default function AppShell() {
             aria-label="Go to dashboard"
           >
             <div className="font-display font-semibold text-lg leading-tight text-ink-100">Fleet</div>
-            <div className="font-display font-semibold text-lg leading-tight text-amber-400">Management System</div>
-            <div className="text-[10px] uppercase tracking-widest text-ink-500 mt-1">Intelligence Platform</div>
+            <div className="font-display font-semibold text-lg leading-tight text-brand">Management System</div>
+            <div className="text-[11px] uppercase tracking-widest text-ink-500 mt-1">Intelligence Platform</div>
           </Link>
           <button
             type="button"
@@ -94,7 +94,7 @@ export default function AppShell() {
         <nav className="flex-1 overflow-y-auto py-3">
           {groups.map((group) => (
             <div key={group.title} className="mb-4">
-              <div className="px-5 mb-1 text-[10px] uppercase tracking-widest text-ink-500 font-medium">{group.title}</div>
+              <div className="px-5 mb-1 text-[11px] uppercase tracking-widest text-ink-500 font-medium">{group.title}</div>
               {group.items.map((item) => (
                 <NavLink
                   key={item.to}
@@ -103,7 +103,7 @@ export default function AppShell() {
                   className={({ isActive }) =>
                     `flex items-center px-5 py-2 text-sm border-l-2 transition-colors ${
                       isActive
-                        ? "border-amber-400 text-ink-100 bg-base-800"
+                        ? "border-brand text-ink-100 bg-base-800"
                         : "border-transparent text-ink-300 hover:bg-base-800 hover:text-ink-100"
                     }`
                   }

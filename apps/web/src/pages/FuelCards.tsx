@@ -277,25 +277,25 @@ export default function FuelCards() {
 
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <div className="panel p-4">
-          <div className="text-[10px] uppercase tracking-wide text-ink-500">Cards</div>
+          <div className="text-[11px] uppercase tracking-wide text-ink-500">Cards</div>
           <div className="font-data text-2xl font-semibold text-ink-100 mt-1">{summary?.cards.total ?? cards.length}</div>
         </div>
         <div className="panel p-4">
-          <div className="text-[10px] uppercase tracking-wide text-ink-500">Active</div>
+          <div className="text-[11px] uppercase tracking-wide text-ink-500">Active</div>
           <div className="font-data text-2xl font-semibold text-signal-green mt-1">{summary?.cards.active ?? 0}</div>
         </div>
         <div className="panel p-4">
-          <div className="text-[10px] uppercase tracking-wide text-ink-500">Flagged swipes</div>
+          <div className="text-[11px] uppercase tracking-wide text-ink-500">Flagged swipes</div>
           <div className="font-data text-2xl font-semibold text-signal-red mt-1">{summary?.transactions.flagged ?? 0}</div>
         </div>
         <div className="panel p-4">
-          <div className="text-[10px] uppercase tracking-wide text-ink-500">Litres reconciled</div>
+          <div className="text-[11px] uppercase tracking-wide text-ink-500">Litres reconciled</div>
           <div className="font-data text-2xl font-semibold text-ink-100 mt-1">
             {(summary?.transactions.liters ?? 0).toLocaleString(undefined, { maximumFractionDigits: 1 })} L
           </div>
         </div>
         <div className="panel p-4">
-          <div className="text-[10px] uppercase tracking-wide text-ink-500">Card spend</div>
+          <div className="text-[11px] uppercase tracking-wide text-ink-500">Card spend</div>
           <div className="font-data text-2xl font-semibold text-ink-100 mt-1">{money(summary?.transactions.amount)}</div>
         </div>
       </div>
@@ -307,7 +307,7 @@ export default function FuelCards() {
               key={item}
               onClick={() => setTab(item)}
               className={`px-4 py-2 text-sm border-b-2 -mb-px capitalize ${
-                tab === item ? "border-amber-400 text-ink-100" : "border-transparent text-ink-400 hover:text-ink-100"
+                tab === item ? "border-brand text-ink-100" : "border-transparent text-ink-400 hover:text-ink-100"
               }`}
             >
               {item}
@@ -377,7 +377,7 @@ export default function FuelCards() {
                   <td>{card.driver_name || "Unassigned"}</td>
                   <td className="font-data text-xs">{card.assigned_imei || "—"}</td>
                   <td>
-                    <span className={`pill ${card.status === "active" ? "bg-signal-green/15 text-signal-green" : card.status === "lost" ? "bg-signal-red/15 text-signal-red" : "bg-amber-400/15 text-amber-400"}`}>
+                    <span className={`pill ${card.status === "active" ? "bg-signal-green/15 text-signal-green" : card.status === "lost" ? "bg-signal-red/15 text-signal-red" : "bg-amber-400/15 text-brand"}`}>
                       {card.status}
                     </span>
                   </td>
@@ -387,7 +387,7 @@ export default function FuelCards() {
                   <td className={`font-data ${Number(card.flagged_count) > 0 ? "text-signal-red" : ""}`}>{card.flagged_count}</td>
                   <td>
                     <div className="flex flex-wrap gap-2">
-                      <button className="text-amber-400 hover:text-amber-300 text-xs" onClick={() => openEditCard(card)}>Edit</button>
+                      <button className="text-brand hover:text-brand-strong text-xs" onClick={() => openEditCard(card)}>Edit</button>
                       <button className="text-ink-300 hover:text-ink-100 text-xs" onClick={() => openSwipe(card)}>Swipe</button>
                       <button className="text-ink-300 hover:text-ink-100 text-xs" onClick={() => void toggleCard(card)}>
                         {card.status === "active" ? "Block" : "Activate"}

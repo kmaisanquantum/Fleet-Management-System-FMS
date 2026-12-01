@@ -13,7 +13,7 @@ const STATUS_TABS = [
 ] as const;
 
 const COMMAND_STYLES: Record<string, string> = {
-  queued: "bg-amber-400/15 text-amber-400",
+  queued: "bg-amber-400/15 text-brand",
   sent: "bg-signal-green/15 text-signal-green",
   applied: "bg-emerald-500/15 text-emerald-400",
   acked: "bg-emerald-500/15 text-emerald-400",
@@ -110,7 +110,7 @@ function voltageMv(liveValue: number | null | undefined, bag: InfoBag, aliases: 
 function Metric({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
   return (
     <div className="min-w-0">
-      <div className="text-[10px] uppercase tracking-wide text-ink-500">{label}</div>
+      <div className="text-[11px] uppercase tracking-wide text-ink-500">{label}</div>
       <div className={`text-ink-100 text-xs break-words ${mono ? "font-mono" : ""}`}>{value || "—"}</div>
     </div>
   );
@@ -213,7 +213,7 @@ export default function StatusPanel({
             type="button"
             onClick={() => setTab(item.key)}
             className={`px-3 py-1.5 rounded-md text-xs transition-colors ${
-              tab === item.key ? "bg-amber-400/15 text-amber-400 font-semibold" : "text-ink-400 hover:bg-base-800 hover:text-ink-100"
+              tab === item.key ? "bg-amber-400/15 text-brand font-semibold" : "text-ink-400 hover:bg-base-800 hover:text-ink-100"
             }`}
           >
             {item.label}
@@ -328,20 +328,20 @@ export default function StatusPanel({
                 type="button"
                 onClick={onReboot}
                 disabled={!canCommand || busy !== null}
-                className="bg-signal-red/20 hover:bg-signal-red/30 text-signal-red font-semibold px-3 py-2 rounded-md text-xs border border-signal-red/30 disabled:opacity-40 font-mono"
+                className="bg-signal-red/10 hover:bg-signal-red/15 text-signal-red font-semibold px-3 py-2 rounded-md text-xs border border-signal-red/30 disabled:opacity-40 font-mono"
               >
                 cpureset
               </button>
             </div>
             {!canCommand && (
-              <p className="text-[11px] text-amber-300">Your role is read-only; diagnostic commands are disabled.</p>
+              <p className="text-[11px] text-brand">Your role is read-only; diagnostic commands are disabled.</p>
             )}
           </div>
 
           <div className="panel overflow-hidden">
             <div className="px-4 py-3 border-b border-base-700 flex items-center justify-between gap-3">
               <h3 className="text-xs font-bold text-ink-100 uppercase tracking-wider">Live Command Output</h3>
-              <span className="text-[10px] text-ink-500">{diagnosticCommands.length} recent</span>
+              <span className="text-[11px] text-ink-500">{diagnosticCommands.length} recent</span>
             </div>
             <div className="overflow-x-auto">
               <table className="table-shell">
@@ -364,7 +364,7 @@ export default function StatusPanel({
                     diagnosticCommands.map((command) => (
                       <tr key={command.id}>
                         <td className="text-[11px] text-ink-400 whitespace-nowrap">{fmtDate(command.created_at)}</td>
-                        <td className="text-[11px] font-mono text-amber-400">{command.raw_command ?? command.payload_json}</td>
+                        <td className="text-[11px] font-mono text-brand">{command.raw_command ?? command.payload_json}</td>
                         <td>
                           <span className={`pill ${COMMAND_STYLES[command.status] ?? "bg-base-600 text-ink-300"}`}>
                             {command.status}
@@ -384,7 +384,7 @@ export default function StatusPanel({
           {config?.device_info && (
             <div className="panel p-4">
               <h3 className="text-xs font-bold text-ink-100 uppercase tracking-wider mb-2">Latest Device Info Reply</h3>
-              <pre className="text-[10px] font-mono text-ink-400 whitespace-pre-wrap break-all max-h-80 overflow-auto">
+              <pre className="text-[11px] font-mono text-ink-400 whitespace-pre-wrap break-all max-h-80 overflow-auto">
                 {JSON.stringify(config.device_info, null, 2)}
               </pre>
             </div>

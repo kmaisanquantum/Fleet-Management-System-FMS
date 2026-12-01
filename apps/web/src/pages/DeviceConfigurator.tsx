@@ -17,7 +17,7 @@ const COMMAND_ROLES = new Set(["admin", "fleet_manager"]);
 const PROFILE_SCHEMA = "fms.teltonika.profile.v1";
 
 const COMMAND_STATUS_STYLES: Record<string, string> = {
-  queued: "bg-amber-400/15 text-amber-400",
+  queued: "bg-amber-400/15 text-brand",
   sent: "bg-signal-green/15 text-signal-green",
   applied: "bg-emerald-500/15 text-emerald-400",
   acked: "bg-emerald-500/15 text-emerald-400",
@@ -27,7 +27,7 @@ const COMMAND_STATUS_STYLES: Record<string, string> = {
 };
 
 const CONFIG_STATUS_STYLES: Record<string, string> = {
-  pending: "bg-amber-400/15 text-amber-400",
+  pending: "bg-amber-400/15 text-brand",
   applied: "bg-emerald-500/15 text-emerald-400",
   failed: "bg-signal-red/15 text-signal-red",
   default: "bg-base-600 text-ink-300",
@@ -143,13 +143,13 @@ function FieldControl({
         ]
       : []);
   return (
-    <div className={`min-w-0 space-y-1 ${field.dangerous ? "rounded-md border border-amber-400/20 bg-amber-400/[0.03] p-2" : ""}`}>
+    <div className={`min-w-0 space-y-1 ${field.dangerous ? "rounded-md border border-brand/20 bg-amber-400/[0.03] p-2" : ""}`}>
       <div className="flex items-center justify-between gap-2">
         <label className="label mb-0 truncate" title={field.label}>
           {field.label}
         </label>
         <div className="flex items-center gap-1 shrink-0">
-          {dirty && <span className="pill bg-amber-400/15 text-amber-400">modified</span>}
+          {dirty && <span className="pill bg-amber-400/15 text-brand">modified</span>}
           <span className={`pill ${CONFIG_STATUS_STYLES[statusKey]}`}>{stateStatus ?? (value ? "default" : "not loaded")}</span>
         </div>
       </div>
@@ -166,9 +166,9 @@ function FieldControl({
                   onClick={() => onChange(option.value)}
                   disabled={disabled}
                   aria-pressed={selected}
-                  className={`px-2 py-1 rounded-md border text-[10px] font-medium transition-colors disabled:opacity-50 ${
+                  className={`px-2 py-1 rounded-md border text-[11px] font-medium transition-colors disabled:opacity-50 ${
                     selected
-                      ? "border-amber-400/60 bg-amber-400/15 text-amber-300"
+                      ? "border-brand/60 bg-amber-400/15 text-brand"
                       : "border-base-700 bg-base-900 text-ink-400 hover:border-base-600 hover:text-ink-100"
                   }`}
                 >
@@ -201,20 +201,20 @@ function FieldControl({
             className={`${common} ${field.unit ? "pr-14" : ""}`}
           />
           {field.unit && (
-            <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-ink-500">{field.unit}</span>
+            <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-ink-500">{field.unit}</span>
           )}
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-ink-500 font-mono">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-ink-500 font-mono">
         <span>ID {field.paramId}</span>
         {field.unit && <span>· {field.unit}</span>}
-        {field.dangerous && <span className="text-amber-400">· dangerous</span>}
+        {field.dangerous && <span className="text-brand">· dangerous</span>}
         {stateStatus === "failed" && desiredValue != null && desiredValue !== "" && (
           <span className="text-signal-red">· last requested {String(desiredValue)}</span>
         )}
       </div>
-      {field.help && <p className="text-[10px] text-ink-500 leading-snug">{field.help}</p>}
+      {field.help && <p className="text-[11px] text-ink-500 leading-snug">{field.help}</p>}
     </div>
   );
 }
@@ -626,7 +626,7 @@ export default function DeviceConfigurator() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <div className="text-[10px] uppercase tracking-widest text-amber-400/80 font-semibold">Remote Device Configuration</div>
+          <div className="text-[11px] uppercase tracking-widest text-brand/80 font-semibold">Remote Device Configuration</div>
           <h1 className="text-2xl font-bold text-ink-100">FMB125 Remote Configurator</h1>
         </div>
         <div className="flex items-center gap-2">
@@ -642,7 +642,7 @@ export default function DeviceConfigurator() {
       <div className="panel p-4 space-y-4">
         <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
           <div className="min-w-0 space-y-2">
-            <div className="text-[10px] uppercase tracking-widest text-ink-500">Device / IMEI</div>
+            <div className="text-[11px] uppercase tracking-widest text-ink-500">Device / IMEI</div>
             <div className="flex flex-wrap items-center gap-2">
               <select
                 value={selectedImei}
@@ -685,7 +685,7 @@ export default function DeviceConfigurator() {
                 {config?.queued_count ?? 0} queued · {dirtyFields.length} modified
               </span>
             </div>
-            <div className="text-[10px] text-ink-500">
+            <div className="text-[11px] text-ink-500">
               {lastRefresh ? `Updated ${lastRefresh.toLocaleTimeString()} · ` : ""}
               {streamState === "live" ? "live stream connected" : "live polling every 5s"}
               {config?.last_sync_info && config.last_sync_info !== "{}" && config.last_sync_info !== "null"
@@ -721,7 +721,7 @@ export default function DeviceConfigurator() {
                 setRebootAcknowledged(false);
               }}
               disabled={!canCommand || busy !== null}
-              className="bg-signal-red/20 hover:bg-signal-red/30 text-signal-red font-semibold px-3 py-2 rounded-md text-xs border border-signal-red/30 disabled:opacity-40"
+              className="bg-signal-red/10 hover:bg-signal-red/15 text-signal-red font-semibold px-3 py-2 rounded-md text-xs border border-signal-red/30 disabled:opacity-40"
             >
               Reboot device
             </button>
@@ -735,13 +735,13 @@ export default function DeviceConfigurator() {
             placeholder="Change reason (audit log)"
             className="input text-xs w-full sm:max-w-md bg-base-900 border-base-700 text-ink-100"
           />
-          <span className="text-[10px] text-ink-500">
+          <span className="text-[11px] text-ink-500">
             Toolbar actions queue through MeshSat. Device replies update the Status tabs automatically.
           </span>
         </div>
 
         {!canCommand && (
-          <div className="rounded-md border border-amber-400/30 bg-amber-400/10 p-2 text-[11px] text-amber-300">
+          <div className="rounded-md border border-brand/30 bg-amber-400/10 p-2 text-[11px] text-brand">
             Your role is read-only. You can inspect loaded values and export a profile, but cannot write or reboot.
           </div>
         )}
@@ -749,11 +749,11 @@ export default function DeviceConfigurator() {
 
       {error && <div className="p-4 rounded-lg bg-signal-red/10 text-signal-red text-sm">{error}</div>}
       {notice && <div className="p-4 rounded-lg bg-emerald-500/10 text-emerald-400 text-sm">{notice}</div>}
-      {importMessage && <div className="p-4 rounded-lg bg-amber-400/10 text-amber-400 text-sm">{importMessage}</div>}
+      {importMessage && <div className="p-4 rounded-lg bg-amber-400/10 text-brand text-sm">{importMessage}</div>}
 
       <div className="flex flex-col xl:flex-row gap-4">
         <aside className="panel xl:w-60 shrink-0 xl:sticky xl:top-4 xl:max-h-[calc(100vh-2rem)] overflow-y-auto">
-          <div className="px-3 py-3 border-b border-base-700 text-[10px] uppercase tracking-widest text-ink-500">
+          <div className="px-3 py-3 border-b border-base-700 text-[11px] uppercase tracking-widest text-ink-500">
             Configurator Sections
           </div>
           <nav className="p-2 space-y-0.5">
@@ -763,12 +763,12 @@ export default function DeviceConfigurator() {
                 onClick={() => setActiveSection(section.key)}
                 className={`w-full text-left px-3 py-2 rounded-md text-xs transition-colors border-l-2 ${
                   active?.key === section.key
-                    ? "border-amber-400 bg-base-700/70 text-ink-100 font-semibold"
+                    ? "border-brand bg-base-700/70 text-ink-100 font-semibold"
                     : "border-transparent text-ink-400 hover:bg-base-700/40 hover:text-ink-100"
                 }`}
               >
                 <span className="block truncate">{section.label}</span>
-                <span className="block text-[9px] text-ink-500 mt-0.5 truncate">{section.kind === "status" ? "Read-only" : `${sectionFields(section).length} fields`}</span>
+                <span className="block text-[11px] text-ink-500 mt-0.5 truncate">{section.kind === "status" ? "Read-only" : `${sectionFields(section).length} fields`}</span>
               </button>
             ))}
           </nav>
@@ -783,7 +783,7 @@ export default function DeviceConfigurator() {
                   <p className="text-[11px] text-ink-500 mt-0.5">{active.description}</p>
                 </div>
                 {active.key === "gprs" && (
-                  <div className="max-w-xl rounded-md border border-amber-400/40 bg-amber-400/10 p-2 text-[11px] text-amber-300">
+                  <div className="max-w-xl rounded-md border border-brand/40 bg-amber-400/10 p-2 text-[11px] text-brand">
                     Warning: APN, server, port, and protocol changes can disconnect this tracker from MeshSat. Confirm the
                     new values before saving; recovery may require physical access.
                   </div>
@@ -879,11 +879,11 @@ export default function DeviceConfigurator() {
                   Direct Codec 12 testing. Values are sent as `setparam &lt;id&gt;:&lt;value&gt;`; reads use `getparam &lt;id&gt;`.
                 </p>
               </div>
-              {!isAdmin && <span className="text-[10px] text-ink-500">Admin and fleet manager roles can use this section.</span>}
+              {!isAdmin && <span className="text-[11px] text-ink-500">Admin and fleet manager roles can use this section.</span>}
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <div className="rounded-md bg-base-950 border border-base-800 p-3 space-y-2">
-                <div className="text-[10px] uppercase tracking-wide text-ink-500">getparam</div>
+                <div className="text-[11px] uppercase tracking-wide text-ink-500">getparam</div>
                 <div className="flex gap-2">
                   <input
                     value={rawRead}
@@ -897,7 +897,7 @@ export default function DeviceConfigurator() {
                 </div>
               </div>
               <div className="rounded-md bg-base-950 border border-base-800 p-3 space-y-2">
-                <div className="text-[10px] uppercase tracking-wide text-ink-500">setparam</div>
+                <div className="text-[11px] uppercase tracking-wide text-ink-500">setparam</div>
                 <div className="flex flex-col sm:flex-row gap-2">
                   <input
                     value={rawParamId}
@@ -925,7 +925,7 @@ export default function DeviceConfigurator() {
               className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left"
             >
               <span className="text-sm font-semibold text-ink-100">Command History &amp; Queue</span>
-              <span className="text-[10px] text-ink-500">
+              <span className="text-[11px] text-ink-500">
                 {config?.queued_count ? `${config.queued_count} queued` : "No queued commands"} · {showHistory ? "hide" : "show"}
               </span>
             </button>
@@ -954,7 +954,7 @@ export default function DeviceConfigurator() {
                         <tr key={command.id}>
                           <td className="text-[11px] text-ink-400 whitespace-nowrap">{fmtDate(command.created_at)}</td>
                           <td className="text-xs text-ink-200">{command.command_type}</td>
-                          <td className="text-[11px] font-mono text-amber-400 max-w-[16rem] truncate" title={command.raw_command ?? command.payload_json}>
+                          <td className="text-[11px] font-mono text-brand max-w-[16rem] truncate" title={command.raw_command ?? command.payload_json}>
                             {command.raw_command ?? command.payload_json}
                           </td>
                           <td>
@@ -983,7 +983,7 @@ export default function DeviceConfigurator() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
           <div className="panel max-w-lg w-full p-5 space-y-4">
             <div>
-              <div className="text-[10px] uppercase tracking-widest text-signal-red font-semibold">Dangerous action</div>
+              <div className="text-[11px] uppercase tracking-widest text-signal-red font-semibold">Dangerous action</div>
               <h2 className="text-lg font-bold text-ink-100">Reboot {selectedImei}?</h2>
               <p className="text-xs text-ink-400 mt-1">
                 This queues `cpureset` through MeshSat. The tracker restarts on its next sync and will be offline briefly.
@@ -1017,7 +1017,7 @@ export default function DeviceConfigurator() {
               <button
                 onClick={rebootDevice}
                 disabled={!rebootAcknowledged || busy !== null}
-                className="bg-signal-red/20 hover:bg-signal-red/30 text-signal-red font-semibold px-3 py-2 rounded-md text-xs border border-signal-red/30 disabled:opacity-40"
+                className="bg-signal-red/10 hover:bg-signal-red/15 text-signal-red font-semibold px-3 py-2 rounded-md text-xs border border-signal-red/30 disabled:opacity-40"
               >
                 {busy === "reboot" ? "Rebooting…" : "Confirm reboot"}
               </button>

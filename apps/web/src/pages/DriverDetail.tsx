@@ -75,18 +75,18 @@ export default function DriverDetail() {
         <div className="bg-base-900 border border-base-700 rounded-xl p-4">
           <div className="text-xs font-semibold text-ink-500 uppercase">Safety Score</div>
           <div className={`text-2xl font-bold mt-1 ${
-            metrics.safetyScore >= 80 ? "text-emerald-400" : metrics.safetyScore >= 60 ? "text-amber-400" : "text-red-400"
+            metrics.safetyScore >= 80 ? "text-emerald-400" : metrics.safetyScore >= 60 ? "text-brand" : "text-red-400"
           }`}>
             {metrics.safetyScore} / 100
           </div>
-          <div className="text-[10px] uppercase tracking-wider text-ink-500 mt-1">{metrics.riskRating} risk</div>
+          <div className="text-[11px] uppercase tracking-wider text-ink-500 mt-1">{metrics.riskRating} risk</div>
         </div>
         <div className="bg-base-900 border border-base-700 rounded-xl p-4">
           <div className="text-xs font-semibold text-ink-500 uppercase">Assigned Vehicle</div>
           {profile.assigned_vehicle_id ? (
-            <Link to={`/vehicles/${profile.assigned_vehicle_id}`} className="block text-lg font-bold text-amber-400 hover:text-amber-300 mt-1">
+            <Link to={`/vehicles/${profile.assigned_vehicle_id}`} className="block text-lg font-bold text-brand hover:text-brand-strong mt-1">
               {profile.assigned_vehicle_number}
-              <span className="block text-[10px] font-normal text-ink-500">{profile.assigned_vehicle_registration}</span>
+              <span className="block text-[11px] font-normal text-ink-500">{profile.assigned_vehicle_registration}</span>
             </Link>
           ) : (
             <div className="text-lg font-bold text-ink-500 mt-1">Unassigned</div>
@@ -95,12 +95,12 @@ export default function DriverDetail() {
         <div className="bg-base-900 border border-base-700 rounded-xl p-4">
           <div className="text-xs font-semibold text-ink-500 uppercase">Trips / Distance</div>
           <div className="text-2xl font-bold text-ink-100 mt-1">{summary.totalTrips}</div>
-          <div className="text-[10px] text-ink-500 mt-1">{summary.totalKm.toLocaleString()} km logged</div>
+          <div className="text-[11px] text-ink-500 mt-1">{summary.totalKm.toLocaleString()} km logged</div>
         </div>
         <div className="bg-base-900 border border-base-700 rounded-xl p-4">
           <div className="text-xs font-semibold text-ink-500 uppercase">Fuel Spend</div>
           <div className="text-2xl font-bold text-ink-100 mt-1">K{summary.totalFuelCost.toLocaleString()}</div>
-          <div className="text-[10px] text-ink-500 mt-1">{summary.totalLitres.toLocaleString()} L over {summary.totalRefuels} refuels</div>
+          <div className="text-[11px] text-ink-500 mt-1">{summary.totalLitres.toLocaleString()} L over {summary.totalRefuels} refuels</div>
         </div>
       </div>
 
@@ -110,7 +110,7 @@ export default function DriverDetail() {
             key={tab}
             onClick={() => setActiveTab(tab)}
             className={`pb-3 uppercase tracking-wider font-semibold text-xs border-b-2 transition-colors whitespace-nowrap ${
-              activeTab === tab ? "border-amber-400 text-amber-400" : "border-transparent text-ink-400 hover:text-ink-200"
+              activeTab === tab ? "border-brand text-brand" : "border-transparent text-ink-400 hover:text-ink-200"
             }`}
           >
             {tab}
@@ -136,8 +136,8 @@ export default function DriverDetail() {
             <h3 className="text-sm font-bold text-ink-100 uppercase tracking-wider">Safety Events</h3>
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div><strong className="text-ink-400">Speeding:</strong> <span className="text-red-400 font-bold">{metrics.speedingCount}</span></div>
-              <div><strong className="text-ink-400">Harsh Braking:</strong> <span className="text-amber-400 font-bold">{metrics.harshBrakingCount}</span></div>
-              <div><strong className="text-ink-400">Harsh Acceleration:</strong> <span className="text-amber-400 font-bold">{metrics.harshAccelCount}</span></div>
+              <div><strong className="text-ink-400">Harsh Braking:</strong> <span className="text-brand font-bold">{metrics.harshBrakingCount}</span></div>
+              <div><strong className="text-ink-400">Harsh Acceleration:</strong> <span className="text-brand font-bold">{metrics.harshAccelCount}</span></div>
               <div><strong className="text-ink-400">Excessive Idling:</strong> <span className="text-blue-400 font-bold">{metrics.idlingCount}</span></div>
               <div><strong className="text-ink-400">Open Exceptions:</strong> <span className="text-red-400 font-bold">{metrics.openExceptionsCount}</span></div>
               <div><strong className="text-ink-400">Avg Efficiency:</strong> <span className="text-ink-200 font-bold">{summary.avgKmPerL} km/L</span></div>
@@ -153,13 +153,13 @@ export default function DriverDetail() {
                 {allocations.map((a) => (
                   <div key={a.id} className="p-3 bg-base-950 border border-base-800 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                      <Link to={`/vehicles/${a.vehicle_id}`} className="font-bold text-amber-400 hover:text-amber-300">
+                      <Link to={`/vehicles/${a.vehicle_id}`} className="font-bold text-brand hover:text-brand-strong">
                         {a.vehicle_number || a.vehicle_id}
                       </Link>
                       <span className="text-ink-400"> | {a.department || "No department"}</span>
                       <div className="text-ink-500">From {a.allocation_date}{a.return_date ? ` to ${a.return_date}` : ""}</div>
                     </div>
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                    <span className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase ${
                       a.authorisation_status === "active" ? "bg-emerald-500/20 text-emerald-400" : "bg-base-800 text-ink-400"
                     }`}>
                       {a.authorisation_status}
@@ -194,7 +194,7 @@ export default function DriverDetail() {
                   <tr key={t.id}>
                     <td className="px-3 py-2">{t.date}</td>
                     <td className="px-3 py-2">
-                      <Link to={`/vehicles/${t.vehicle_id}`} className="text-amber-400 hover:text-amber-300">{t.vehicle_number}</Link>
+                      <Link to={`/vehicles/${t.vehicle_id}`} className="text-brand hover:text-brand-strong">{t.vehicle_number}</Link>
                     </td>
                     <td className="px-3 py-2">{t.start_location} &rarr; {t.destination}</td>
                     <td className="px-3 py-2">{t.purpose || "—"}</td>
@@ -230,7 +230,7 @@ export default function DriverDetail() {
                   <tr key={f.id}>
                     <td className="px-3 py-2">{f.date}</td>
                     <td className="px-3 py-2">
-                      <Link to={`/vehicles/${f.vehicle_id}`} className="text-amber-400 hover:text-amber-300">{f.vehicle_number}</Link>
+                      <Link to={`/vehicles/${f.vehicle_id}`} className="text-brand hover:text-brand-strong">{f.vehicle_number}</Link>
                     </td>
                     <td className="px-3 py-2">{f.station || "—"}</td>
                     <td className="px-3 py-2 font-mono">{f.litres} L</td>
@@ -257,12 +257,12 @@ export default function DriverDetail() {
                     <div className="font-bold text-red-400">{exc.rule_code}: {exc.description}</div>
                     <div className="text-ink-400">
                       {exc.vehicle_number ? (
-                        <Link to={`/vehicles/${exc.vehicle_id}`} className="text-amber-400 hover:text-amber-300">{exc.vehicle_number}</Link>
+                        <Link to={`/vehicles/${exc.vehicle_id}`} className="text-brand hover:text-brand-strong">{exc.vehicle_number}</Link>
                       ) : "No vehicle"}
                       {" | "}{new Date(exc.created_at).toLocaleString()}
                     </div>
                   </div>
-                  <span className="px-2 py-0.5 rounded bg-base-800 text-amber-400 uppercase font-bold text-[10px]">{exc.status}</span>
+                  <span className="px-2 py-0.5 rounded bg-base-800 text-brand uppercase font-bold text-[11px]">{exc.status}</span>
                 </div>
               ))}
             </div>
@@ -280,9 +280,9 @@ export default function DriverDetail() {
               {events.map((ev) => (
                 <div key={ev.id} className="p-3 bg-base-950 border border-base-800 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <span className="font-bold text-amber-400 uppercase">{ev.event_type.replace(/_/g, " ")}</span>
+                    <span className="font-bold text-brand uppercase">{ev.event_type.replace(/_/g, " ")}</span>
                     {ev.vehicle_number ? (
-                      <span className="text-ink-400"> | <Link to={`/vehicles/${ev.vehicle_id}`} className="text-amber-400 hover:text-amber-300">{ev.vehicle_number}</Link></span>
+                      <span className="text-ink-400"> | <Link to={`/vehicles/${ev.vehicle_id}`} className="text-brand hover:text-brand-strong">{ev.vehicle_number}</Link></span>
                     ) : null}
                     <div className="text-ink-500">{new Date(ev.recorded_at).toLocaleString()}</div>
                   </div>

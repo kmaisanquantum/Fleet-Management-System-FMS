@@ -75,7 +75,7 @@ interface FleetIntelligence {
 
 const SEVERITY_STYLES: Record<InsightSeverity, string> = {
   critical: "bg-red-500/20 text-red-400 border border-red-500/40",
-  warning: "bg-amber-500/20 text-amber-400 border border-amber-500/40",
+  warning: "bg-amber-500/20 text-brand border border-brand/40",
   info: "bg-blue-500/20 text-blue-400 border border-blue-500/40",
 };
 
@@ -192,12 +192,12 @@ export default function FleetDashboard() {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-amber-700/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-300">
+        <div className="rounded-xl border border-brand/30 bg-amber-400/10 px-4 py-3 text-sm text-brand">
           Showing the last successful overview. Refresh failed: {error}
         </div>
       )}
       {intelligenceError && (
-        <div className="rounded-xl border border-amber-700/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-300">
+        <div className="rounded-xl border border-brand/30 bg-amber-400/10 px-4 py-3 text-sm text-brand">
           Intelligence briefing is temporarily unavailable: {intelligenceError}
         </div>
       )}
@@ -227,7 +227,7 @@ export default function FleetDashboard() {
               >
                 <div className="absolute inset-[6px] rounded-full bg-base-900 flex flex-col items-center justify-center">
                   <span className="text-2xl font-bold text-ink-100">{health.score}</span>
-                  <span className="text-[9px] uppercase tracking-wider text-ink-500">score</span>
+                  <span className="text-[11px] uppercase tracking-wider text-ink-500">score</span>
                 </div>
               </div>
               <div>
@@ -249,7 +249,7 @@ export default function FleetDashboard() {
                   <div className="h-1.5 bg-base-800 rounded-full mt-1 overflow-hidden">
                     <div className={`h-full rounded-full ${scoreColor(component.score)}`} style={{ width: `${component.score}%` }} />
                   </div>
-                  <div className="text-[10px] text-ink-500 mt-1 truncate" title={component.detail}>{component.detail}</div>
+                  <div className="text-[11px] text-ink-500 mt-1 truncate" title={component.detail}>{component.detail}</div>
                 </div>
               ))}
             </div>
@@ -267,14 +267,14 @@ export default function FleetDashboard() {
                 <span className="px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 border border-red-500/40">
                   {intelligence.summary.critical} critical
                 </span>
-                <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/40">
+                <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-brand border border-brand/40">
                   {intelligence.summary.warning} warning
                 </span>
               </div>
             </div>
 
             {intelligence.insights.length === 0 ? (
-              <div className="rounded-lg border border-emerald-700/50 bg-emerald-950/20 px-4 py-8 text-center">
+              <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-8 text-center">
                 <div className="text-sm font-medium text-emerald-300">No recommended actions right now.</div>
                 <div className="text-xs text-ink-400 mt-1">
                   Telemetry, maintenance, compliance, fuel and driver signals are within operating thresholds.
@@ -286,7 +286,7 @@ export default function FleetDashboard() {
                   <div key={insight.id} className="p-3 bg-base-950 border border-base-800 rounded-lg">
                     <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
                       <div className="flex items-start gap-2 min-w-0">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider shrink-0 ${SEVERITY_STYLES[insight.severity]}`}>
+                        <span className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider shrink-0 ${SEVERITY_STYLES[insight.severity]}`}>
                           {insight.severity}
                         </span>
                         <div className="min-w-0">
@@ -295,7 +295,7 @@ export default function FleetDashboard() {
                           <div className="text-[11px] text-ink-500 mt-1">{insight.recommendation}</div>
                         </div>
                       </div>
-                      <Link to={insight.actionHref} className="text-xs text-amber-400 hover:text-amber-300 whitespace-nowrap self-end sm:self-start">
+                      <Link to={insight.actionHref} className="text-xs text-brand hover:text-brand-strong whitespace-nowrap self-end sm:self-start">
                         {insight.actionLabel} &rarr;
                       </Link>
                     </div>
@@ -321,9 +321,9 @@ export default function FleetDashboard() {
           <div className="text-[11px] text-ink-400 mt-1">In Transit (&gt;5 km/h)</div>
         </div>
 
-        <div className="bg-base-900 border border-amber-500/30 rounded-xl p-4">
-          <div className="text-xs font-medium text-amber-400 uppercase tracking-wider">Idle</div>
-          <div className="text-2xl font-bold text-amber-400 mt-1">{statusCounts.idle}</div>
+        <div className="bg-base-900 border border-brand/30 rounded-xl p-4">
+          <div className="text-xs font-medium text-brand uppercase tracking-wider">Idle</div>
+          <div className="text-2xl font-bold text-brand mt-1">{statusCounts.idle}</div>
           <div className="text-[11px] text-ink-400 mt-1">Ignition On (&le;5 km/h)</div>
         </div>
 
@@ -356,7 +356,7 @@ export default function FleetDashboard() {
 
         <div className="bg-base-900 border border-base-700 rounded-xl p-5">
           <div className="text-sm font-medium text-ink-400">Fuel Consumed</div>
-          <div className="text-2xl font-bold text-amber-400 mt-1">{fuelConsumedTodayLitres.toLocaleString()} <span className="text-sm font-normal text-ink-400">L</span></div>
+          <div className="text-2xl font-bold text-brand mt-1">{fuelConsumedTodayLitres.toLocaleString()} <span className="text-sm font-normal text-ink-400">L</span></div>
           <div className="text-xs text-ink-500 mt-2">Dispensed today across depot & card (PGT)</div>
         </div>
 
@@ -380,18 +380,18 @@ export default function FleetDashboard() {
           <div>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold text-ink-100">Open Exceptions Summary</h2>
-              <Link to="/exceptions" className="text-xs text-amber-400 hover:underline">View All &rarr;</Link>
+              <Link to="/exceptions" className="text-xs text-brand hover:underline">View All &rarr;</Link>
             </div>
             <div className="space-y-3">
-              <div className="flex items-center justify-between p-3 bg-red-950/40 border border-red-800/50 rounded-lg">
+              <div className="flex items-center justify-between p-3 bg-red-500/10 border border-red-500/30 rounded-lg">
                 <span className="text-sm font-medium text-red-400">Critical Severity</span>
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-500/20 text-red-400 border border-red-500/40">{exceptions.critical}</span>
               </div>
-              <div className="flex items-center justify-between p-3 bg-amber-950/40 border border-amber-800/50 rounded-lg">
-                <span className="text-sm font-medium text-amber-400">Warning Severity</span>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-400 border border-amber-500/40">{exceptions.warning}</span>
+              <div className="flex items-center justify-between p-3 bg-amber-400/10 border border-brand/30 rounded-lg">
+                <span className="text-sm font-medium text-brand">Warning Severity</span>
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-brand border border-brand/40">{exceptions.warning}</span>
               </div>
-              <div className="flex items-center justify-between p-3 bg-blue-950/40 border border-blue-800/50 rounded-lg">
+              <div className="flex items-center justify-between p-3 bg-blue-500/10 border border-blue-500/30 rounded-lg">
                 <span className="text-sm font-medium text-blue-400">Info / Advisory</span>
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-500/20 text-blue-400 border border-blue-500/40">{exceptions.info}</span>
               </div>
@@ -406,7 +406,7 @@ export default function FleetDashboard() {
         <div className="lg:col-span-2 bg-base-900 border border-base-700 rounded-xl p-5">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold text-ink-100">Recent Fleet Exceptions</h2>
-            <Link to="/exceptions" className="text-xs text-amber-400 hover:underline">Exception Centre &rarr;</Link>
+            <Link to="/exceptions" className="text-xs text-brand hover:underline">Exception Centre &rarr;</Link>
           </div>
           {exceptions.recent.length === 0 ? (
             <div className="text-sm text-ink-500 py-8 text-center">No open exceptions reported.</div>
@@ -416,11 +416,11 @@ export default function FleetDashboard() {
                 <div key={exc.id} className="p-3 bg-base-950 border border-base-800 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+                      <span className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider ${
                         exc.severity === "critical"
                           ? "bg-red-500/20 text-red-400 border border-red-500/40"
                           : exc.severity === "warning"
-                          ? "bg-amber-500/20 text-amber-400 border border-amber-500/40"
+                          ? "bg-amber-500/20 text-brand border border-brand/40"
                           : "bg-blue-500/20 text-blue-400 border border-blue-500/40"
                       }`}>
                         {exc.severity}
@@ -430,7 +430,7 @@ export default function FleetDashboard() {
                     </div>
                     <div className="text-sm text-ink-200">{exc.description}</div>
                   </div>
-                  <Link to="/exceptions" className="text-xs btn-ghost text-amber-400 whitespace-nowrap self-end sm:self-center">
+                  <Link to="/exceptions" className="text-xs btn-ghost text-brand whitespace-nowrap self-end sm:self-center">
                     Investigate &rarr;
                   </Link>
                 </div>

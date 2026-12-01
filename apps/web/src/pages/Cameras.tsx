@@ -263,24 +263,24 @@ export default function Cameras() {
 
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <div className="panel p-4">
-          <div className="text-[10px] uppercase tracking-wide text-ink-500">Feeds</div>
+          <div className="text-[11px] uppercase tracking-wide text-ink-500">Feeds</div>
           <div className="font-data text-2xl font-semibold text-ink-100 mt-1">{summary?.total ?? feeds.length}</div>
         </div>
         <div className="panel p-4">
-          <div className="text-[10px] uppercase tracking-wide text-ink-500">Active</div>
+          <div className="text-[11px] uppercase tracking-wide text-ink-500">Active</div>
           <div className="font-data text-2xl font-semibold text-ink-100 mt-1">{summary?.active ?? 0}</div>
         </div>
         <div className="panel p-4">
-          <div className="text-[10px] uppercase tracking-wide text-ink-500">Online</div>
+          <div className="text-[11px] uppercase tracking-wide text-ink-500">Online</div>
           <div className="font-data text-2xl font-semibold text-signal-green mt-1">{summary?.online ?? 0}</div>
         </div>
         <div className="panel p-4">
-          <div className="text-[10px] uppercase tracking-wide text-ink-500">Offline</div>
+          <div className="text-[11px] uppercase tracking-wide text-ink-500">Offline</div>
           <div className="font-data text-2xl font-semibold text-signal-red mt-1">{summary?.offline ?? 0}</div>
         </div>
         <div className="panel p-4">
-          <div className="text-[10px] uppercase tracking-wide text-ink-500">With errors</div>
-          <div className="font-data text-2xl font-semibold text-amber-400 mt-1">{summary?.with_errors ?? 0}</div>
+          <div className="text-[11px] uppercase tracking-wide text-ink-500">With errors</div>
+          <div className="font-data text-2xl font-semibold text-brand mt-1">{summary?.with_errors ?? 0}</div>
         </div>
       </div>
 
@@ -336,14 +336,14 @@ export default function Cameras() {
                     <div className="text-center px-4">
                       <div className="text-3xl mb-2">📷</div>
                       <div className="text-xs text-ink-400">Snapshot unavailable</div>
-                      <div className="text-[10px] text-ink-500 mt-1">The camera may be offline; the page is still usable.</div>
+                      <div className="text-[11px] text-ink-500 mt-1">The camera may be offline; the page is still usable.</div>
                     </div>
                   ) : feed.mode === "hls" && feed.stream_url ? (
                     <video key={`${feed.id}-${refreshTick}`} src={feed.stream_url} className="w-full h-full object-contain" controls muted playsInline />
                   ) : feed.mode === "webrtc" && feed.stream_url ? (
                     <div className="text-center px-4">
                       <div className="text-3xl mb-2">🎥</div>
-                      <a href={feed.stream_url} target="_blank" rel="noreferrer" className="text-amber-400 hover:text-amber-300 text-xs">
+                      <a href={feed.stream_url} target="_blank" rel="noreferrer" className="text-brand hover:text-brand-strong text-xs">
                         Open WebRTC stream
                       </a>
                     </div>
@@ -359,7 +359,7 @@ export default function Cameras() {
                     <div className="text-xs text-ink-500">No snapshot or stream URL</div>
                   )}
                   <div className="absolute top-2 left-2 flex gap-1">
-                    <span className={`pill ${feed.status === "online" ? "bg-signal-green/90 text-black" : feed.status === "offline" ? "bg-signal-red/90 text-white" : "bg-base-700 text-ink-200"}`}>
+                    <span className={`pill ${feed.status === "online" ? "bg-signal-green/90 text-base-950" : feed.status === "offline" ? "bg-signal-red/90 text-base-950" : "bg-base-700 text-ink-200"}`}>
                       {feed.status}
                     </span>
                     <span className="pill bg-black/70 text-ink-200">{MODE_LABEL[feed.mode]}</span>
@@ -388,7 +388,7 @@ export default function Cameras() {
                     {feed.stream_url && (
                       <a className="btn-secondary text-[11px] px-2.5 py-1.5" href={feed.stream_url} target="_blank" rel="noreferrer">Open stream</a>
                     )}
-                    <button className="text-amber-400 hover:text-amber-300 text-[11px]" onClick={() => openEdit(feed)}>Edit</button>
+                    <button className="text-brand hover:text-brand-strong text-[11px]" onClick={() => openEdit(feed)}>Edit</button>
                     <button className="text-signal-red hover:text-red-300 text-[11px]" onClick={() => void remove(feed)}>Remove</button>
                   </div>
                 </div>

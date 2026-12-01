@@ -32,7 +32,7 @@ type VehicleState = "moving" | "idle" | "stationary" | "offline";
 
 const STATE_STYLE: Record<VehicleState, { label: string; color: string; pill: string; dot: string }> = {
   moving: { label: "Moving", color: "#2DD4A7", pill: "bg-emerald-500/15 text-emerald-400", dot: "beacon-green" },
-  idle: { label: "Idle", color: "#F5A623", pill: "bg-amber-400/15 text-amber-400", dot: "beacon-yellow" },
+  idle: { label: "Idle", color: "#F5A623", pill: "bg-amber-400/15 text-brand", dot: "beacon-yellow" },
   stationary: { label: "Stationary", color: "#8A97AC", pill: "bg-base-600 text-ink-300", dot: "beacon-grey" },
   offline: { label: "Offline", color: "#EF4B4B", pill: "bg-signal-red/15 text-signal-red", dot: "beacon-red" },
 };
@@ -196,7 +196,7 @@ export default function FleetLiveMap({
         <div className="p-3 border-b border-base-700 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <div className="text-[10px] uppercase tracking-widest text-ink-500">Fleet Live Map</div>
+              <div className="text-[11px] uppercase tracking-widest text-ink-500">Fleet Live Map</div>
               <div className="text-sm font-semibold text-ink-100">
                 {vehicles.length} vehicle{vehicles.length === 1 ? "" : "s"}
               </div>
@@ -216,7 +216,7 @@ export default function FleetLiveMap({
               <button
                 key={key}
                 onClick={() => setStatusFilter(key)}
-                className={`px-2 py-1 rounded text-[10px] font-medium ${
+                className={`px-2 py-1 rounded text-[11px] font-medium ${
                   statusFilter === key ? "bg-amber-400 text-[#070B14]" : "bg-base-800 text-ink-400 hover:text-ink-100"
                 }`}
               >
@@ -225,7 +225,7 @@ export default function FleetLiveMap({
               </button>
             ))}
           </div>
-          <div className="text-[10px] text-ink-500">
+          <div className="text-[11px] text-ink-500">
             {lastRefresh
               ? `Updated ${lastRefresh.toLocaleTimeString("en-AU", { timeZone: "Pacific/Port_Moresby", hour12: false })} PGT · ${locatedCount} with GPS fix · auto-refresh 15s`
               : "Waiting for positions…"}
@@ -238,7 +238,7 @@ export default function FleetLiveMap({
               {vehicles.length === 0 ? (
                 <>
                   No FMS vehicles are registered yet.{" "}
-                  <Link to="/vehicles" className="text-amber-400 hover:text-amber-300">
+                  <Link to="/vehicles" className="text-brand hover:text-brand-strong">
                     Add a vehicle
                   </Link>
                   .
@@ -261,14 +261,14 @@ export default function FleetLiveMap({
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-ink-100 truncate">{vehicle.vehicle_number}</div>
-                      <div className="text-[10px] text-ink-500 font-mono truncate">{vehicle.registration_number}</div>
+                      <div className="text-[11px] text-ink-500 font-mono truncate">{vehicle.registration_number}</div>
                     </div>
                     <span className={`pill ${style.pill}`}>
                       <span className={`beacon ${style.dot}`} />
                       {style.label}
                     </span>
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-ink-400">
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-ink-400">
                     <span>{vehicle.speed != null ? `${vehicle.speed} km/h` : "Speed —"}</span>
                     <span>{vehicle.lat != null && vehicle.lon != null ? "GPS fix" : "No fix"}</span>
                     <span>Seen {fmtTime(vehicle.last_seen_at ?? vehicle.recorded_at)}</span>
@@ -283,7 +283,7 @@ export default function FleetLiveMap({
       <div className="flex-1 min-w-0 space-y-3">
         <div className="relative bg-base-900 border border-base-700 rounded-xl overflow-hidden h-[calc(100vh-200px)] min-h-[520px]">
           {error && (
-            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-[1000] max-w-[90%] rounded-lg border border-amber-400/40 bg-base-950/95 px-3 py-2 text-xs text-amber-300 shadow-lg">
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-[1000] max-w-[90%] rounded-lg border border-brand/40 bg-base-950/95 px-3 py-2 text-xs text-brand shadow-lg">
               Live positions unavailable. Retrying every 15s.
             </div>
           )}
@@ -320,14 +320,14 @@ export default function FleetLiveMap({
                       <div className="flex gap-2 pt-1">
                         <Link
                           to={`/vehicles/${encodeURIComponent(vehicle.vehicle_id)}`}
-                          className="text-amber-400 hover:text-amber-300"
+                          className="text-brand hover:text-brand-strong"
                         >
                           Vehicle
                         </Link>
                         {vehicle.imei && (
                           <Link
                             to={`/telemetry/device/${encodeURIComponent(vehicle.imei)}`}
-                            className="text-amber-400 hover:text-amber-300"
+                            className="text-brand hover:text-brand-strong"
                           >
                             Device
                           </Link>
@@ -335,7 +335,7 @@ export default function FleetLiveMap({
                         {vehicle.imei && (
                           <Link
                             to={`/device-configurator/${encodeURIComponent(vehicle.imei)}`}
-                            className="text-amber-400 hover:text-amber-300"
+                            className="text-brand hover:text-brand-strong"
                           >
                             Configure
                           </Link>

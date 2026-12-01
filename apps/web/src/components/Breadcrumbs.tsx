@@ -57,7 +57,7 @@ export default function Breadcrumbs({ role }: { role?: string | null }) {
 
   return (
     <nav aria-label="Breadcrumb" className="hidden md:flex min-w-0 items-center">
-      <ol className="flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-[11px] text-ink-500">
+      <ol className="flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-xs text-ink-500">
         {crumbs.map((crumb, index) => {
           const last = index === crumbs.length - 1;
           return (

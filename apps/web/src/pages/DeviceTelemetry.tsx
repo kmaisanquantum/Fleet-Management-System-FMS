@@ -23,7 +23,7 @@ const COMMAND_ROLES = new Set(["admin", "fleet_manager"]);
 const IGNITION_CUT_SPEED_LIMIT_KMH = 10;
 
 const STATUS_STYLES: Record<string, string> = {
-  queued: "bg-amber-400/15 text-amber-400",
+  queued: "bg-amber-400/15 text-brand",
   sent: "bg-signal-green/15 text-signal-green",
   applied: "bg-emerald-500/15 text-emerald-400",
   acked: "bg-emerald-500/15 text-emerald-400",
@@ -33,7 +33,7 @@ const STATUS_STYLES: Record<string, string> = {
 };
 
 const CONFIG_STATUS_STYLES: Record<string, string> = {
-  pending: "bg-amber-400/15 text-amber-400",
+  pending: "bg-amber-400/15 text-brand",
   applied: "bg-emerald-500/15 text-emerald-400",
   failed: "bg-signal-red/15 text-signal-red",
   unknown: "bg-base-600 text-ink-300",
@@ -41,7 +41,7 @@ const CONFIG_STATUS_STYLES: Record<string, string> = {
 
 const SEVERITY_STYLES: Record<string, string> = {
   critical: "bg-signal-red/15 text-signal-red",
-  warning: "bg-amber-400/15 text-amber-400",
+  warning: "bg-amber-400/15 text-brand",
   info: "bg-base-600 text-ink-200",
 };
 
@@ -112,14 +112,14 @@ function ConfigPresetCard({
     <div className="panel p-4 space-y-3">
       <div>
         {category && (
-          <div className="text-[10px] uppercase tracking-wider text-amber-400/80 font-semibold">{category}</div>
+          <div className="text-[11px] uppercase tracking-wider text-brand/80 font-semibold">{category}</div>
         )}
         <div className="text-sm font-semibold text-ink-100">{preset.label}</div>
         <p className="text-[11px] text-ink-500 mt-0.5">{preset.description}</p>
       </div>
       <div className="space-y-2">{children}</div>
       <div className="flex items-end justify-between gap-3 pt-1">
-        <span className="text-[10px] font-mono text-ink-500">
+        <span className="text-[11px] font-mono text-ink-500">
           {preset.parameters.map((p) => `${p.param_id ?? "?"} ${p.label}`).join(" · ")}
         </span>
         <button onClick={onApply} disabled={disabled} className="btn-primary text-xs px-3 py-1.5">
@@ -469,7 +469,7 @@ export default function DeviceTelemetry() {
       </div>
 
       {error && <div className="p-4 rounded-lg bg-signal-red/10 text-signal-red text-sm">{error}</div>}
-      {notice && <div className="p-4 rounded-lg bg-amber-400/10 text-amber-400 text-sm">{notice}</div>}
+      {notice && <div className="p-4 rounded-lg bg-amber-400/10 text-brand text-sm">{notice}</div>}
 
       {/* Capability-driven tab bar */}
       <div className="flex flex-wrap gap-1 border-b border-base-800">
@@ -479,7 +479,7 @@ export default function DeviceTelemetry() {
             onClick={() => setTab(t.key)}
             className={`px-4 py-2 text-xs font-semibold rounded-t-md transition-colors ${
               activeTab === t.key
-                ? "bg-base-800 text-amber-400 border-b-2 border-amber-400"
+                ? "bg-base-800 text-brand border-b-2 border-brand"
                 : "text-ink-400 hover:text-ink-200"
             }`}
           >
@@ -495,19 +495,19 @@ export default function DeviceTelemetry() {
 
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-xs">
             <div>
-              <div className="text-ink-500 uppercase tracking-wide text-[10px]">Ignition</div>
+              <div className="text-ink-500 uppercase tracking-wide text-[11px]">Ignition</div>
               <div className={`font-semibold ${ignitionOn ? "text-signal-green" : "text-ink-300"}`}>
                 {live || ignitionFeature ? (ignitionOn ? "ON" : "OFF") : "—"}
               </div>
             </div>
             <div>
-              <div className="text-ink-500 uppercase tracking-wide text-[10px]">Immobilizer (DOUT1)</div>
+              <div className="text-ink-500 uppercase tracking-wide text-[11px]">Immobilizer (DOUT1)</div>
               <div className={`font-semibold ${doutEngaged ? "text-signal-red" : "text-ink-300"}`}>
                 {doutFeature ? (doutEngaged ? "CUT / ENGAGED" : "RELEASED") : "—"}
               </div>
             </div>
             <div>
-              <div className="text-ink-500 uppercase tracking-wide text-[10px]">Last speed</div>
+              <div className="text-ink-500 uppercase tracking-wide text-[11px]">Last speed</div>
               <div className={`font-data ${moving ? "text-signal-red font-semibold" : "text-ink-100"}`}>
                 {lastSpeed != null ? `${lastSpeed} km/h` : "—"}
               </div>
@@ -531,7 +531,7 @@ export default function DeviceTelemetry() {
               <button
                 onClick={() => requestDigout(1)}
                 disabled={busy}
-                className="bg-signal-red/20 hover:bg-signal-red/30 text-signal-red font-semibold px-4 py-2 rounded-md transition-colors text-xs disabled:opacity-40 disabled:cursor-not-allowed"
+                className="bg-signal-red/10 hover:bg-signal-red/15 text-signal-red font-semibold px-4 py-2 rounded-md transition-colors text-xs disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Cut Ignition (Immobilize)
               </button>
@@ -579,51 +579,51 @@ export default function DeviceTelemetry() {
             <h2 className="text-sm font-bold text-ink-100 uppercase tracking-wider">Live Status</h2>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
               <div>
-                <div className="text-ink-500 uppercase tracking-wide text-[10px]">Ignition</div>
+                <div className="text-ink-500 uppercase tracking-wide text-[11px]">Ignition</div>
                 <div className={`font-semibold ${live?.ignition === 1 ? "text-signal-green" : "text-ink-300"}`}>
                   {live ? (live.ignition === 1 ? "ON" : "OFF") : "—"}
                 </div>
               </div>
               <div>
-                <div className="text-ink-500 uppercase tracking-wide text-[10px]">Speed</div>
+                <div className="text-ink-500 uppercase tracking-wide text-[11px]">Speed</div>
                 <div className="font-data text-ink-100">{live?.speed_kmh != null ? `${live.speed_kmh} km/h` : "—"}</div>
               </div>
               <div>
-                <div className="text-ink-500 uppercase tracking-wide text-[10px]">Satellites</div>
+                <div className="text-ink-500 uppercase tracking-wide text-[11px]">Satellites</div>
                 <div className="font-data text-ink-100">{live?.sats ?? "—"}</div>
               </div>
               <div>
-                <div className="text-ink-500 uppercase tracking-wide text-[10px]">Fuel</div>
+                <div className="text-ink-500 uppercase tracking-wide text-[11px]">Fuel</div>
                 <div className="font-data text-ink-100">{live?.fuel_liters != null ? `${live.fuel_liters} L` : "—"}</div>
               </div>
               <div>
-                <div className="text-ink-500 uppercase tracking-wide text-[10px]">External voltage</div>
+                <div className="text-ink-500 uppercase tracking-wide text-[11px]">External voltage</div>
                 <div className="font-data text-ink-100">{live?.ext_voltage_v != null ? `${live.ext_voltage_v} V` : "—"}</div>
               </div>
               <div>
-                <div className="text-ink-500 uppercase tracking-wide text-[10px]">Internal battery</div>
+                <div className="text-ink-500 uppercase tracking-wide text-[11px]">Internal battery</div>
                 <div className="font-data text-ink-100">{live?.int_battery_v != null ? `${live.int_battery_v} V` : "—"}</div>
               </div>
               <div>
-                <div className="text-ink-500 uppercase tracking-wide text-[10px]">Odometer</div>
+                <div className="text-ink-500 uppercase tracking-wide text-[11px]">Odometer</div>
                 <div className="font-data text-ink-100">{live?.odometer_km != null ? `${live.odometer_km} km` : "—"}</div>
               </div>
               <div>
-                <div className="text-ink-500 uppercase tracking-wide text-[10px]">Movement</div>
+                <div className="text-ink-500 uppercase tracking-wide text-[11px]">Movement</div>
                 <div className="text-ink-100">{live ? (live.movement === 1 ? "Moving" : "Stationary") : "—"}</div>
               </div>
               <div className="col-span-2">
-                <div className="text-ink-500 uppercase tracking-wide text-[10px]">Position</div>
+                <div className="text-ink-500 uppercase tracking-wide text-[11px]">Position</div>
                 <div className="font-mono text-ink-200">
                   {live?.lat != null && live?.lon != null ? `${live.lat.toFixed(5)}, ${live.lon.toFixed(5)}` : "No fix"}
                 </div>
               </div>
               <div className="col-span-2">
-                <div className="text-ink-500 uppercase tracking-wide text-[10px]">Last fix</div>
+                <div className="text-ink-500 uppercase tracking-wide text-[11px]">Last fix</div>
                 <div className="text-ink-200">{fmtDate(live?.recorded_at)}</div>
               </div>
               <div className="col-span-2">
-                <div className="text-ink-500 uppercase tracking-wide text-[10px]">Driver (iButton)</div>
+                <div className="text-ink-500 uppercase tracking-wide text-[11px]">Driver (iButton)</div>
                 <div className="font-mono text-ink-200">{live?.driver_id || "—"}</div>
               </div>
             </div>
@@ -636,11 +636,11 @@ export default function DeviceTelemetry() {
                 <div key={`${f.io_id}-${f.feature_key}`} className="p-3 rounded-lg bg-base-950 border border-base-800 flex items-center justify-between gap-2">
                   <div>
                     <div className="text-xs font-semibold text-ink-100">{f.label}</div>
-                    <div className="text-[10px] text-ink-500 font-mono">
+                    <div className="text-[11px] text-ink-500 font-mono">
                       IO {f.io_id} · {f.feature_key}
                     </div>
                   </div>
-                  <div className={`font-data text-sm ${f.value ? "text-amber-400" : "text-ink-400"}`}>{featureValue(f)}</div>
+                  <div className={`font-data text-sm ${f.value ? "text-brand" : "text-ink-400"}`}>{featureValue(f)}</div>
                 </div>
               ))}
             </div>
@@ -670,7 +670,7 @@ export default function DeviceTelemetry() {
                     <tr key={e.id}>
                       <td className="text-xs text-ink-400 whitespace-nowrap">{fmtDate(e.created_at)}</td>
                       <td>
-                        <span className={`pill ${e.type === "refuel" ? "bg-signal-green/15 text-signal-green" : "bg-amber-400/15 text-amber-400"}`}>
+                        <span className={`pill ${e.type === "refuel" ? "bg-signal-green/15 text-signal-green" : "bg-amber-400/15 text-brand"}`}>
                           {e.type === "refuel" ? "Refuel" : "Drain"}
                         </span>
                       </td>
@@ -680,7 +680,7 @@ export default function DeviceTelemetry() {
                 </tbody>
               </table>
             )}
-            <Link to="/telemetry-report" className="text-xs text-amber-400 hover:underline">Open full fuel &amp; alert report →</Link>
+            <Link to="/telemetry-report" className="text-xs text-brand hover:underline">Open full fuel &amp; alert report →</Link>
           </div>
 
           <div className="panel p-5 space-y-4">
@@ -693,7 +693,7 @@ export default function DeviceTelemetry() {
                   <div key={e.id} className="p-3 rounded-lg bg-base-950 border border-base-800 flex items-center justify-between gap-3">
                     <div>
                       <div className="text-ink-100">
-                        <span className="font-mono text-amber-400">{e.rule_code}</span> — {e.description}
+                        <span className="font-mono text-brand">{e.rule_code}</span> — {e.description}
                       </div>
                       <div className="text-ink-500">{fmtDate(e.created_at)}</div>
                     </div>
@@ -717,7 +717,7 @@ export default function DeviceTelemetry() {
                   Remote Teltonika FMB125 configuration through the MeshSat gateway. Commands use Codec 12 and are
                   applied on the tracker's next TCP sync. Parameter IDs come from Settings → Teltonika Parameter Map.
                 </p>
-                <div className="text-[10px] text-ink-500 font-mono">
+                <div className="text-[11px] text-ink-500 font-mono">
                   IMEI {imei} · {config?.device_model ?? device?.device_model ?? "FMB125"} · Last applied{" "}
                   {fmtDate(config?.last_applied_at ?? null)}
                 </div>
@@ -727,11 +727,11 @@ export default function DeviceTelemetry() {
                   </span>
                   <span className="text-ink-400">Last seen {fmtDate(config?.device_last_seen_at ?? null)}</span>
                   {config?.queued_count ? (
-                    <span className="text-amber-400">{config.queued_count} command(s) queued for next check-in</span>
+                    <span className="text-brand">{config.queued_count} command(s) queued for next check-in</span>
                   ) : null}
                 </div>
                 {config?.last_sync_info && (
-                  <div className="text-[10px] text-ink-400 font-mono break-all">
+                  <div className="text-[11px] text-ink-400 font-mono break-all">
                     Last device info ({fmtDate(config.last_sync_at)}): {config.last_sync_info}
                   </div>
                 )}
@@ -746,7 +746,7 @@ export default function DeviceTelemetry() {
                   </button>
                 </div>
               ) : (
-                <span className="text-xs text-amber-400">Read-only: your role cannot change device configuration.</span>
+                <span className="text-xs text-brand">Read-only: your role cannot change device configuration.</span>
               )}
             </div>
             {config?.last_applied_at && (
@@ -763,7 +763,7 @@ export default function DeviceTelemetry() {
               <div className="panel p-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-bold text-ink-100 uppercase tracking-wider">Current / Last-Applied Parameters</h3>
-                  <span className="text-[10px] text-ink-500">Status updates when the tracker acknowledges.</span>
+                  <span className="text-[11px] text-ink-500">Status updates when the tracker acknowledges.</span>
                 </div>
                 {config.parameters.length === 0 ? (
                   <div className="text-xs text-ink-500">
@@ -788,7 +788,7 @@ export default function DeviceTelemetry() {
                           <tr key={`${p.param_id}-${p.feature_key}`}>
                             <td>
                               <div className="text-xs text-ink-100">{p.description || p.feature_key}</div>
-                              <div className="text-[10px] text-ink-500 font-mono">
+                              <div className="text-[11px] text-ink-500 font-mono">
                                 {p.feature_key}
                                 {p.unit ? ` · ${p.unit}` : ""}
                                 {p.preset_key ? ` · preset: ${p.preset_key}` : ""}
@@ -812,7 +812,7 @@ export default function DeviceTelemetry() {
                                 <button
                                   onClick={() => readParameter(p.param_id)}
                                   disabled={busy}
-                                  className="text-xs text-amber-400 hover:underline"
+                                  className="text-xs text-brand hover:underline"
                                 >
                                   Read
                                 </button>
@@ -860,7 +860,7 @@ export default function DeviceTelemetry() {
                         placeholder="FMB125 ignition source"
                         className="input text-xs w-full bg-base-900 border-base-700 text-ink-100"
                       />
-                      <p className="text-[10px] text-ink-500">
+                      <p className="text-[11px] text-ink-500">
                         Use the value matching the vehicle wiring (verify in the FMB125 parameter map).
                       </p>
                     </ConfigPresetCard>
@@ -921,7 +921,7 @@ export default function DeviceTelemetry() {
                         <h3 className="text-sm font-bold text-ink-100 uppercase tracking-wider">
                           4) Advanced Parameter Editor
                         </h3>
-                        <span className="text-[10px] uppercase tracking-wider text-amber-400/80 font-semibold">
+                        <span className="text-[11px] uppercase tracking-wider text-brand/80 font-semibold">
                           Server/GPRS/APN writes are flagged
                         </span>
                       </div>
@@ -930,7 +930,7 @@ export default function DeviceTelemetry() {
                         covered by a preset.
                       </p>
                       {serverParamWarning && (
-                        <div className="mt-2 p-2 rounded border border-amber-400/40 bg-amber-400/10 text-[11px] text-amber-300">
+                        <div className="mt-2 p-2 rounded border border-brand/40 bg-amber-400/10 text-[11px] text-brand">
                           Warning: parameter IDs 2000–2199 are server/GPRS/APN settings. An incorrect value can
                           disconnect the tracker from MeshSat and require physical access to recover.
                         </div>
@@ -995,12 +995,12 @@ export default function DeviceTelemetry() {
                   href={m.storage_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="p-3 rounded-lg bg-base-950 border border-base-800 space-y-2 hover:border-amber-400/50"
+                  className="p-3 rounded-lg bg-base-950 border border-base-800 space-y-2 hover:border-brand/50"
                 >
-                  <div className="text-[10px] uppercase tracking-wide text-ink-500">{m.media_type} · ch {m.camera_channel ?? "—"}</div>
+                  <div className="text-[11px] uppercase tracking-wide text-ink-500">{m.media_type} · ch {m.camera_channel ?? "—"}</div>
                   <div className="text-xs text-ink-100 break-words">{m.trigger_type}</div>
-                  <div className="text-[10px] text-ink-500">{fmtDate(m.captured_at)}</div>
-                  <div className="text-[10px] text-amber-400 truncate">{m.storage_url}</div>
+                  <div className="text-[11px] text-ink-500">{fmtDate(m.captured_at)}</div>
+                  <div className="text-[11px] text-brand truncate">{m.storage_url}</div>
                 </a>
               ))}
             </div>
@@ -1028,7 +1028,7 @@ export default function DeviceTelemetry() {
       <div className="panel overflow-hidden">
         <div className="px-5 py-3 border-b border-base-700 flex items-center justify-between gap-3">
           <span className="text-sm font-semibold text-ink-100">Command History &amp; Queue</span>
-          <span className="text-[10px] text-ink-500">
+          <span className="text-[11px] text-ink-500">
             {config?.queued_count ? `${config.queued_count} queued for check-in` : "No queued commands"}
           </span>
         </div>
@@ -1054,7 +1054,7 @@ export default function DeviceTelemetry() {
                   <tr key={c.id}>
                     <td className="text-xs text-ink-400 whitespace-nowrap">{fmtDate(c.created_at)}</td>
                     <td className="text-xs capitalize text-ink-200">{c.command_type}</td>
-                    <td className="text-[11px] font-mono text-amber-400 max-w-xs truncate" title={c.payload_json}>
+                    <td className="text-[11px] font-mono text-brand max-w-xs truncate" title={c.payload_json}>
                       {c.raw_command || serializedCommand(c.payload_json)}
                     </td>
                     <td>
@@ -1102,7 +1102,7 @@ export default function DeviceTelemetry() {
                   {" · "}last speed <span className="font-semibold">{lastSpeed != null ? `${lastSpeed} km/h` : "—"}</span>
                 </div>
                 <div>
-                  Command to send: <span className="font-mono text-amber-400">setdigout {confirmDigout} 1</span>
+                  Command to send: <span className="font-mono text-brand">setdigout {confirmDigout} 1</span>
                 </div>
               </div>
               {confirmDigout === 1 ? (
@@ -1112,7 +1112,7 @@ export default function DeviceTelemetry() {
                   the ignition on a moving vehicle (over {IGNITION_CUT_SPEED_LIMIT_KMH} km/h) is blocked by the API.
                 </div>
               ) : (
-                <div className="p-3 rounded bg-amber-400/10 text-amber-400">
+                <div className="p-3 rounded bg-amber-400/10 text-brand">
                   This restores the ignition and allows the vehicle to start again.
                 </div>
               )}
@@ -1165,7 +1165,7 @@ export default function DeviceTelemetry() {
                 disabled={!confirmChecked || busy || (confirmDigout === 1 && !confirmReason.trim())}
                 className={
                   confirmDigout === 1
-                    ? "bg-signal-red hover:bg-signal-red/80 text-white font-semibold px-4 py-2 rounded-md transition-colors text-xs disabled:opacity-40 disabled:cursor-not-allowed"
+                    ? "bg-signal-red hover:bg-signal-red/80 text-base-950 font-semibold px-4 py-2 rounded-md transition-colors text-xs disabled:opacity-40 disabled:cursor-not-allowed"
                     : "btn-primary text-xs px-4 py-2"
                 }
               >

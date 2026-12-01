@@ -7,7 +7,7 @@ function isoDate(d: Date): string {
 
 const SEVERITY_STYLES: Record<string, string> = {
   critical: "bg-signal-red/15 text-signal-red",
-  warning: "bg-amber-400/15 text-amber-400",
+  warning: "bg-amber-400/15 text-brand",
   info: "bg-base-600 text-ink-200",
 };
 
@@ -113,7 +113,7 @@ export default function TelemetryReport() {
             </div>
             <div className="panel p-5">
               <div className="text-xs uppercase tracking-wide text-ink-500 mb-2">Fuel consumed</div>
-              <div className="font-data text-2xl font-semibold text-amber-400">{totals?.fuel_consumed_liters.toLocaleString() ?? 0} L</div>
+              <div className="font-data text-2xl font-semibold text-brand">{totals?.fuel_consumed_liters.toLocaleString() ?? 0} L</div>
             </div>
             <div className="panel p-5">
               <div className="text-xs uppercase tracking-wide text-ink-500 mb-2">Events</div>
@@ -149,7 +149,7 @@ export default function TelemetryReport() {
                         <td className="font-mono text-xs">{v.registration_number}</td>
                         <td className="font-data">{v.distance_km.toLocaleString()} km</td>
                         <td className="font-data text-signal-green">{v.fuel_refueled_liters} L</td>
-                        <td className="font-data text-amber-400">{v.fuel_consumed_liters} L</td>
+                        <td className="font-data text-brand">{v.fuel_consumed_liters} L</td>
                         <td className="font-data">{v.fuel_efficiency_l_per_100km ?? "—"}</td>
                         <td className="font-data text-ink-400">{v.fix_count}</td>
                       </tr>
@@ -191,7 +191,7 @@ export default function TelemetryReport() {
                         <td>
                           <span className={`pill ${SEVERITY_STYLES[e.severity] || "bg-base-600 text-ink-300"}`}>{e.severity}</span>
                         </td>
-                        <td className="font-mono text-xs text-amber-400">{e.rule_code}</td>
+                        <td className="font-mono text-xs text-brand">{e.rule_code}</td>
                         <td className="capitalize text-xs text-ink-300">{e.category}</td>
                         <td className="text-xs">{e.vehicle_number || "—"}</td>
                         <td className="text-xs text-ink-200">{e.description}</td>

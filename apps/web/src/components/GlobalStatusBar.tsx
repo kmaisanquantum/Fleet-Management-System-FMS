@@ -18,10 +18,10 @@ function StatusItem({
   to?: string;
 }) {
   const color =
-    tone === "critical" ? "text-signal-red" : tone === "warning" ? "text-amber-400" : "text-ink-300";
+    tone === "critical" ? "text-signal-red" : tone === "warning" ? "text-brand" : "text-ink-300";
   const content = (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-      <span className="text-[10px] uppercase tracking-wide text-ink-500">{label}</span>
+      <span className="text-[11px] uppercase tracking-wide text-ink-500">{label}</span>
       <span className={`font-data text-xs font-semibold ${color}`}>{value}</span>
     </span>
   );
@@ -108,10 +108,10 @@ export default function GlobalStatusBar() {
     : null;
 
   return (
-    <div className="flex items-center gap-4 overflow-x-auto py-0.5 text-[10px]">
+    <div className="flex items-center gap-4 overflow-x-auto py-0.5 text-[11px]">
       <span
         className={`inline-flex items-center gap-1.5 whitespace-nowrap ${
-          connected ? "text-signal-green" : browserOnline ? "text-amber-400" : "text-signal-red"
+          connected ? "text-signal-green" : browserOnline ? "text-brand" : "text-signal-red"
         }`}
         title={apiState === "offline" ? "API health check failed" : undefined}
       >

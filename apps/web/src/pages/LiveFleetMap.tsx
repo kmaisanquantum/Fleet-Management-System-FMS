@@ -246,14 +246,14 @@ export default function LiveFleetMap() {
       </div>
 
       {missingAuth && (
-        <p className="text-sm text-amber-400">
+        <p className="text-sm text-brand">
           Sign in to load the live map — the map is proxied through the FMS and requires an
           authenticated session.
         </p>
       )}
 
       {mapError && (
-        <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-amber-400/40 bg-amber-400/10 text-amber-300 text-xs">
+        <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-brand/40 bg-amber-400/10 text-brand text-xs">
           <span>{mapError}</span>
           <button
             onClick={() => void (mapMode === "native" ? openMeshSatMap() : reloadMap())}

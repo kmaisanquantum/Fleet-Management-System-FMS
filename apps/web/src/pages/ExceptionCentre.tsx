@@ -148,7 +148,7 @@ export default function ExceptionCentre() {
           <button
             onClick={() => { setActiveSeverity("all"); setActiveStatus("open"); }}
             className={`p-4 rounded-xl border text-left transition-all ${
-              activeSeverity === "all" ? "bg-base-900 border-amber-400" : "bg-base-900 border-base-700"
+              activeSeverity === "all" ? "bg-base-900 border-brand" : "bg-base-900 border-base-700"
             }`}
           >
             <div className="text-xs uppercase text-ink-500 font-semibold">Total Open</div>
@@ -158,7 +158,7 @@ export default function ExceptionCentre() {
           <button
             onClick={() => { setActiveSeverity("critical"); setActiveStatus("open"); }}
             className={`p-4 rounded-xl border text-left transition-all ${
-              activeSeverity === "critical" ? "bg-red-950/60 border-red-500" : "bg-base-900 border-red-900/40"
+              activeSeverity === "critical" ? "bg-red-500/15 border-red-500" : "bg-base-900 border-red-500/20"
             }`}
           >
             <div className="text-xs uppercase text-red-400 font-semibold">Critical</div>
@@ -168,17 +168,17 @@ export default function ExceptionCentre() {
           <button
             onClick={() => { setActiveSeverity("warning"); setActiveStatus("open"); }}
             className={`p-4 rounded-xl border text-left transition-all ${
-              activeSeverity === "warning" ? "bg-amber-950/60 border-amber-500" : "bg-base-900 border-amber-900/40"
+              activeSeverity === "warning" ? "bg-amber-400/10 border-brand" : "bg-base-900 border-brand/20"
             }`}
           >
-            <div className="text-xs uppercase text-amber-400 font-semibold">Warning</div>
-            <div className="text-2xl font-bold text-amber-400 mt-1">{summary.warning_open || 0}</div>
+            <div className="text-xs uppercase text-brand font-semibold">Warning</div>
+            <div className="text-2xl font-bold text-brand mt-1">{summary.warning_open || 0}</div>
           </button>
 
           <button
             onClick={() => { setActiveSeverity("info"); setActiveStatus("open"); }}
             className={`p-4 rounded-xl border text-left transition-all ${
-              activeSeverity === "info" ? "bg-blue-950/60 border-blue-500" : "bg-base-900 border-blue-900/40"
+              activeSeverity === "info" ? "bg-blue-500/15 border-blue-500" : "bg-base-900 border-blue-500/20"
             }`}
           >
             <div className="text-xs uppercase text-blue-400 font-semibold">Info / Advisory</div>
@@ -197,7 +197,7 @@ export default function ExceptionCentre() {
               onClick={() => setActiveStatus(statusKey)}
               className={`pb-2 capitalize border-b-2 font-medium transition-colors ${
                 activeStatus === statusKey
-                  ? "border-amber-400 text-amber-400"
+                  ? "border-brand text-brand"
                   : "border-transparent text-ink-400 hover:text-ink-200"
               }`}
             >
@@ -259,16 +259,16 @@ export default function ExceptionCentre() {
               >
                 <div className="space-y-1.5 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className={`px-2.5 py-0.5 rounded text-[10px] font-bold uppercase ${
+                    <span className={`px-2.5 py-0.5 rounded text-[11px] font-bold uppercase ${
                       exc.severity === "critical"
                         ? "bg-red-500/20 text-red-400 border border-red-500/40"
                         : exc.severity === "warning"
-                        ? "bg-amber-500/20 text-amber-400 border border-amber-500/40"
+                        ? "bg-amber-500/20 text-brand border border-brand/40"
                         : "bg-blue-500/20 text-blue-400 border border-blue-500/40"
                     }`}>
                       {exc.severity}
                     </span>
-                    <span className="text-xs font-mono font-bold text-amber-400">{exc.rule_code}</span>
+                    <span className="text-xs font-mono font-bold text-brand">{exc.rule_code}</span>
                     <span className="text-xs px-2 py-0.5 bg-base-800 text-ink-300 rounded font-medium capitalize">{exc.category}</span>
                   </div>
                   <div className="text-sm font-medium text-ink-100">{exc.description}</div>
@@ -279,7 +279,7 @@ export default function ExceptionCentre() {
                         <Link
                           to={`/vehicles/${exc.vehicle_id}`}
                           onClick={(e) => e.stopPropagation()}
-                          className="text-amber-400 hover:text-amber-300"
+                          className="text-brand hover:text-brand-strong"
                         >
                           {exc.vehicle_number || exc.vehicle_id}
                         </Link>
@@ -294,7 +294,7 @@ export default function ExceptionCentre() {
                         <Link
                           to={`/drivers/${exc.driver_id}`}
                           onClick={(e) => e.stopPropagation()}
-                          className="text-amber-400 hover:text-amber-300"
+                          className="text-brand hover:text-brand-strong"
                         >
                           {exc.driver_name || exc.driver_id}
                         </Link>
@@ -309,10 +309,10 @@ export default function ExceptionCentre() {
                 <div className="flex items-center gap-3">
                   <span className={`px-3 py-1 rounded-md text-xs font-medium capitalize ${
                     exc.status === "open"
-                      ? "bg-red-950 text-red-400 border border-red-800"
+                      ? "bg-red-500/15 text-red-400 border border-red-500/40"
                       : exc.status === "investigating"
-                      ? "bg-amber-950 text-amber-400 border border-amber-800"
-                      : "bg-emerald-950 text-emerald-400 border border-emerald-800"
+                      ? "bg-amber-400/10 text-brand border border-brand/40"
+                      : "bg-emerald-500/15 text-emerald-400 border border-emerald-500/40"
                   }`}>
                     {exc.status}
                   </span>
@@ -336,7 +336,7 @@ export default function ExceptionCentre() {
                   {/* Drawer Header */}
                   <div className="flex items-center justify-between border-b border-base-700 pb-4">
                     <div>
-                      <div className="text-xs font-mono text-amber-400 uppercase font-bold">{selectedException.rule_code}</div>
+                      <div className="text-xs font-mono text-brand uppercase font-bold">{selectedException.rule_code}</div>
                       <h2 className="text-lg font-bold text-ink-100 mt-1">Exception Investigation</h2>
                     </div>
                     <button onClick={() => setSelectedException(null)} className="text-ink-400 hover:text-ink-100 text-xl font-bold">
@@ -348,7 +348,7 @@ export default function ExceptionCentre() {
                   <div className="bg-base-950 border border-base-800 rounded-xl p-4 space-y-3">
                     <div className="flex items-center gap-2">
                       <span className={`px-2 py-0.5 rounded text-xs font-bold uppercase ${
-                        selectedException.severity === "critical" ? "bg-red-500/20 text-red-400" : "bg-amber-500/20 text-amber-400"
+                        selectedException.severity === "critical" ? "bg-red-500/20 text-red-400" : "bg-amber-500/20 text-brand"
                       }`}>
                         {selectedException.severity}
                       </span>

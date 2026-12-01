@@ -148,22 +148,22 @@ export default function Drivers() {
             {Array.isArray(drivers) && drivers.map((d) => (
               <tr key={d.id} className="hover:bg-base-800/50">
                 <td className="px-4 py-3 font-semibold">
-                  <Link to={`/drivers/${d.id}`} className="text-amber-400 hover:text-amber-300">
+                  <Link to={`/drivers/${d.id}`} className="text-brand hover:text-brand-strong">
                     {d.employee_number}
                   </Link>
                 </td>
                 <td className="px-4 py-3 font-medium">
-                  <Link to={`/drivers/${d.id}`} className="text-ink-100 hover:text-amber-300">
+                  <Link to={`/drivers/${d.id}`} className="text-ink-100 hover:text-brand-strong">
                     {d.name}
                   </Link>
                 </td>
                 <td className="px-4 py-3">{d.department || "—"}</td>
                 <td className="px-4 py-3">
                   {d.assigned_vehicle_id ? (
-                    <Link to={`/vehicles/${d.assigned_vehicle_id}`} className="text-amber-400 hover:text-amber-300">
+                    <Link to={`/vehicles/${d.assigned_vehicle_id}`} className="text-brand hover:text-brand-strong">
                       {d.assigned_vehicle_number}
                       {d.assigned_vehicle_registration ? (
-                        <span className="block text-[10px] text-ink-500">{d.assigned_vehicle_registration}</span>
+                        <span className="block text-[11px] text-ink-500">{d.assigned_vehicle_registration}</span>
                       ) : null}
                     </Link>
                   ) : (
@@ -174,13 +174,13 @@ export default function Drivers() {
                 <td className="px-4 py-3">{d.licence_class || "—"}</td>
                 <td className="px-4 py-3">{d.licence_expiry}</td>
                 <td className="px-4 py-3">
-                  <span className="px-2 py-0.5 text-xs rounded font-medium bg-emerald-950 text-emerald-400 border border-emerald-800">
+                  <span className="px-2 py-0.5 text-xs rounded font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/40">
                     {d.authorisation_status}
                   </span>
                 </td>
                 <td className="px-4 py-3 text-right">
                   <div className="flex items-center justify-end gap-2">
-                    <button className="px-2 py-1 text-xs font-medium text-amber-400 hover:text-amber-300 hover:bg-base-800 rounded" onClick={() => handleOpenEdit(d)}>Edit</button>
+                    <button className="px-2 py-1 text-xs font-medium text-brand hover:text-brand-strong hover:bg-base-800 rounded" onClick={() => handleOpenEdit(d)}>Edit</button>
                     <button className="px-2 py-1 text-xs font-medium text-rose-400 hover:text-rose-300 hover:bg-base-800 rounded" onClick={() => handleDelete(d)}>Delete</button>
                   </div>
                 </td>
@@ -230,7 +230,7 @@ export default function Drivers() {
                     </option>
                   ))}
                 </select>
-                <p className="mt-1 text-[10px] text-ink-500">
+                <p className="mt-1 text-[11px] text-ink-500">
                   Assigning a vehicle creates an active allocation and releases the driver&apos;s previous vehicle.
                 </p>
               </div>

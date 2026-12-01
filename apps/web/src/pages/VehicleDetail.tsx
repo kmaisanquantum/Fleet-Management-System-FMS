@@ -42,7 +42,7 @@ export default function VehicleDetail() {
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-bold text-ink-100">{profile.vehicle_number}</h1>
             <span className="text-sm font-mono px-2 py-0.5 rounded bg-base-800 text-ink-300">{profile.registration_number}</span>
-            <span className="px-2.5 py-0.5 rounded text-xs font-bold uppercase bg-amber-500/20 text-amber-400 border border-amber-500/40">
+            <span className="px-2.5 py-0.5 rounded text-xs font-bold uppercase bg-amber-500/20 text-brand border border-brand/40">
               {operational.currentStatus}
             </span>
           </div>
@@ -60,7 +60,7 @@ export default function VehicleDetail() {
             key={tab}
             onClick={() => setActiveTab(tab)}
             className={`pb-3 uppercase tracking-wider font-semibold text-xs border-b-2 transition-colors whitespace-nowrap ${
-              activeTab === tab ? "border-amber-400 text-amber-400" : "border-transparent text-ink-400 hover:text-ink-200"
+              activeTab === tab ? "border-brand text-brand" : "border-transparent text-ink-400 hover:text-ink-200"
             }`}
           >
             {tab}
@@ -86,12 +86,12 @@ export default function VehicleDetail() {
           <div className="bg-base-900 border border-base-700 rounded-xl p-5 space-y-3">
             <h3 className="text-sm font-bold text-ink-100 uppercase tracking-wider">Assigned Hardware & Telematics</h3>
             <div className="grid grid-cols-2 gap-3 text-xs">
-              <div><strong className="text-ink-400">Fuel Card:</strong> <span className="text-amber-400 font-mono">{profile.card_number || "Unassigned"}</span></div>
+              <div><strong className="text-ink-400">Fuel Card:</strong> <span className="text-brand font-mono">{profile.card_number || "Unassigned"}</span></div>
               <div><strong className="text-ink-400">GPS Device Identifier:</strong> <span className="text-emerald-400 font-mono">{profile.device_identifier || "Unassigned"}</span></div>
               <div>
                 <strong className="text-ink-400">Assigned Driver:</strong>{" "}
                 {profile.assigned_driver_id ? (
-                  <Link to={`/drivers/${profile.assigned_driver_id}`} className="text-amber-400 hover:text-amber-300">
+                  <Link to={`/drivers/${profile.assigned_driver_id}`} className="text-brand hover:text-brand-strong">
                     {profile.assigned_driver_name}
                   </Link>
                 ) : (
@@ -120,7 +120,7 @@ export default function VehicleDetail() {
             <h3 className="text-sm font-bold text-ink-100 uppercase tracking-wider">Trip Summary</h3>
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div><strong className="text-ink-400">Total Trips Logged:</strong> <span className="text-sm font-bold text-ink-100">{operational.tripSummary?.total_trips || 0}</span></div>
-              <div><strong className="text-ink-400">Distance Travelled:</strong> <span className="text-sm font-bold text-amber-400">{operational.tripSummary?.total_distance_km || 0} km</span></div>
+              <div><strong className="text-ink-400">Distance Travelled:</strong> <span className="text-sm font-bold text-brand">{operational.tripSummary?.total_distance_km || 0} km</span></div>
             </div>
           </div>
         </div>
@@ -176,7 +176,7 @@ export default function VehicleDetail() {
                   <td className="px-3 py-2 font-mono">K {fl.total_cost}</td>
                   <td className="px-3 py-2 font-mono">{fl.km_per_l ? `${fl.km_per_l} km/L` : "N/A"}</td>
                   <td className="px-3 py-2">
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                    <span className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase ${
                       fl.reconciliation_status === "verified" ? "bg-emerald-500/20 text-emerald-400" : "bg-red-500/20 text-red-400"
                     }`}>
                       {fl.reconciliation_status}
@@ -202,7 +202,7 @@ export default function VehicleDetail() {
                     <div className="font-bold text-ink-100">{m.description}</div>
                     <div className="text-ink-400">{m.maintenance_type} | Scheduled: {m.scheduled_date}</div>
                   </div>
-                  <span className="px-2 py-0.5 rounded bg-base-800 text-amber-400 uppercase font-bold text-[10px]">{m.status}</span>
+                  <span className="px-2 py-0.5 rounded bg-base-800 text-brand uppercase font-bold text-[11px]">{m.status}</span>
                 </div>
               ))}
             </div>
@@ -221,14 +221,14 @@ export default function VehicleDetail() {
                 <div key={a.id} className="p-3 bg-base-950 border border-base-800 rounded-lg flex justify-between items-center">
                   <div>
                     <div className="font-bold text-ink-100">
-                      <Link to={`/drivers/${a.driver_id}`} className="hover:text-amber-300">
+                      <Link to={`/drivers/${a.driver_id}`} className="hover:text-brand-strong">
                         {a.driver_name}
                       </Link>{" "}
                       ({a.employee_number})
                     </div>
                     <div className="text-ink-400">Allocated: {a.allocation_date}</div>
                   </div>
-                  <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold uppercase text-[10px]">{a.authorisation_status}</span>
+                  <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold uppercase text-[11px]">{a.authorisation_status}</span>
                 </div>
               ))}
             </div>
@@ -249,7 +249,7 @@ export default function VehicleDetail() {
                     <div className="font-bold text-red-400">{exc.rule_code}: {exc.description}</div>
                     <div className="text-ink-400">{new Date(exc.created_at).toLocaleString()}</div>
                   </div>
-                  <span className="px-2 py-0.5 rounded bg-base-800 text-amber-400 uppercase font-bold text-[10px]">{exc.status}</span>
+                  <span className="px-2 py-0.5 rounded bg-base-800 text-brand uppercase font-bold text-[11px]">{exc.status}</span>
                 </div>
               ))}
             </div>

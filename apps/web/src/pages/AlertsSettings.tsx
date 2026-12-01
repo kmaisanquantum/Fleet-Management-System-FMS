@@ -17,12 +17,12 @@ function formatPgt(value: string | null): string {
 const STATUS_STYLE: Record<string, string> = {
   sent: "bg-signal-green/15 text-signal-green",
   failed: "bg-signal-red/15 text-signal-red",
-  skipped: "bg-amber-400/15 text-amber-400",
+  skipped: "bg-amber-400/15 text-brand",
 };
 
 const SEVERITY_STYLE: Record<string, string> = {
   critical: "bg-signal-red/15 text-signal-red",
-  warning: "bg-amber-400/15 text-amber-400",
+  warning: "bg-amber-400/15 text-brand",
   info: "bg-base-600 text-ink-200",
 };
 
@@ -166,10 +166,10 @@ export default function AlertsSettings() {
       {message && <div className="p-3 rounded-lg bg-signal-green/10 text-signal-green text-sm">{message}</div>}
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        <div className={`panel p-5 xl:col-span-1 border ${settings.smtp.configured ? "border-signal-green/30" : "border-amber-400/40"}`}>
+        <div className={`panel p-5 xl:col-span-1 border ${settings.smtp.configured ? "border-signal-green/30" : "border-brand/40"}`}>
           <div className="flex items-center justify-between">
             <div className="text-sm font-semibold text-ink-100">SMTP delivery</div>
-            <span className={`pill ${settings.smtp.configured ? "bg-signal-green/15 text-signal-green" : "bg-amber-400/15 text-amber-400"}`}>
+            <span className={`pill ${settings.smtp.configured ? "bg-signal-green/15 text-signal-green" : "bg-amber-400/15 text-brand"}`}>
               {settings.smtp.configured ? "Configured" : "Not configured"}
             </span>
           </div>
@@ -180,7 +180,7 @@ export default function AlertsSettings() {
             <div>Auth: {settings.smtp.authConfigured ? "username / password" : "not configured"}</div>
           </div>
           {!settings.smtp.configured && (
-            <p className="mt-3 text-[11px] text-amber-400 leading-relaxed">
+            <p className="mt-3 text-[11px] text-brand leading-relaxed">
               Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and SMTP_FROM in the API environment, then restart the API.
               Alerts are still recorded; delivery is marked skipped until SMTP is configured.
             </p>
@@ -370,11 +370,11 @@ export default function AlertsSettings() {
                     <td><span className={`pill ${SEVERITY_STYLE[alert.severity] ?? "bg-base-600 text-ink-200"}`}>{alert.severity}</span></td>
                     <td className="text-xs text-ink-200 max-w-lg">{alert.message}</td>
                     <td className="text-[11px]">
-                      {alert.email_sent ? <span className="text-signal-green">sent</span> : <span className="text-amber-400">{alert.email_error ?? "pending"}</span>}
+                      {alert.email_sent ? <span className="text-signal-green">sent</span> : <span className="text-brand">{alert.email_error ?? "pending"}</span>}
                     </td>
                     <td>
                       {!alert.acknowledged && (
-                        <button onClick={() => void acknowledge(alert.id)} className="btn-secondary text-[10px] px-2 py-1">Ack</button>
+                        <button onClick={() => void acknowledge(alert.id)} className="btn-secondary text-[11px] px-2 py-1">Ack</button>
                       )}
                     </td>
                   </tr>

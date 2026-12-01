@@ -38,7 +38,7 @@ function formatValue(value: unknown, format?: string): string {
 const KPI_TONE: Record<string, string> = {
   default: "text-ink-100",
   good: "text-signal-green",
-  warn: "text-amber-400",
+  warn: "text-brand",
   danger: "text-signal-red",
 };
 
@@ -187,11 +187,11 @@ export default function FleetReports() {
             onClick={() => chooseReport(item.type)}
             className={`text-left p-4 rounded-lg border transition-colors ${
               reportType === item.type
-                ? "border-amber-400 bg-amber-400/10"
+                ? "border-brand bg-amber-400/10"
                 : "border-base-600 bg-base-800 hover:border-base-500"
             }`}
           >
-            <div className="text-lg text-amber-400">{REPORT_ICONS[item.type]}</div>
+            <div className="text-lg text-brand">{REPORT_ICONS[item.type]}</div>
             <div className="text-sm font-semibold text-ink-100 mt-1">{item.title}</div>
             <div className="text-[11px] text-ink-500 mt-1 leading-relaxed">{item.description}</div>
           </button>
@@ -258,7 +258,7 @@ export default function FleetReports() {
               setFilters(next);
               void runReport(reportType, next);
             }}
-            className="text-amber-400 hover:text-amber-300"
+            className="text-brand hover:text-brand-strong"
           >
             Reset to last 7 days
           </button>
@@ -274,9 +274,9 @@ export default function FleetReports() {
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
             {report.kpis.map((kpi) => (
               <div key={kpi.key} className="panel p-4">
-                <div className="text-[10px] uppercase tracking-wide text-ink-500">{kpi.label}</div>
+                <div className="text-[11px] uppercase tracking-wide text-ink-500">{kpi.label}</div>
                 <div className={`font-data text-2xl font-semibold mt-1 ${KPI_TONE[kpi.tone ?? "default"]}`}>{kpi.value}</div>
-                {kpi.hint && <div className="text-[10px] text-ink-500 mt-1">{kpi.hint}</div>}
+                {kpi.hint && <div className="text-[11px] text-ink-500 mt-1">{kpi.hint}</div>}
               </div>
             ))}
           </div>
@@ -316,7 +316,7 @@ export default function FleetReports() {
                             if (column.key === "map_link" && value) {
                               return (
                                 <td key={column.key}>
-                                  <a href={String(value)} target="_blank" rel="noreferrer" className="text-amber-400 hover:text-amber-300 text-xs">
+                                  <a href={String(value)} target="_blank" rel="noreferrer" className="text-brand hover:text-brand-strong text-xs">
                                     Open map
                                   </a>
                                 </td>

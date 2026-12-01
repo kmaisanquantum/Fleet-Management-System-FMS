@@ -19,7 +19,7 @@ function OptionButton({
       }`}
     >
       {children}
-      {active && <span className="text-amber-400">✓</span>}
+      {active && <span className="text-brand">✓</span>}
     </button>
   );
 }
@@ -66,10 +66,10 @@ export default function PreferencesMenu() {
 
       {open && (
         <div className="absolute right-0 z-50 mt-2 w-64 rounded-lg border border-base-700 bg-base-900 p-3 shadow-2xl">
-          <div className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-ink-500">Display</div>
+          <div className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-ink-500">Display</div>
           <div className="space-y-3">
             <div>
-              <div className="mb-1 text-[10px] uppercase tracking-wide text-ink-500">Theme</div>
+              <div className="mb-1 text-[11px] uppercase tracking-wide text-ink-500">Theme</div>
               <div className="grid grid-cols-2 gap-1">
                 <OptionButton active={theme === "dark"} onClick={() => setTheme("dark")}>
                   Dark
@@ -80,7 +80,7 @@ export default function PreferencesMenu() {
               </div>
             </div>
             <div>
-              <div className="mb-1 text-[10px] uppercase tracking-wide text-ink-500">Density</div>
+              <div className="mb-1 text-[11px] uppercase tracking-wide text-ink-500">Density</div>
               <div className="grid grid-cols-2 gap-1">
                 <OptionButton active={density === "comfortable"} onClick={() => setDensity("comfortable")}>
                   Comfortable
@@ -91,14 +91,14 @@ export default function PreferencesMenu() {
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-[10px] uppercase tracking-wide text-ink-500" htmlFor="fms-timezone">
+              <label className="mb-1 block text-[11px] uppercase tracking-wide text-ink-500" htmlFor="fms-timezone">
                 Display timezone
               </label>
               <select
                 id="fms-timezone"
                 value={timezone}
                 onChange={(event) => setTimezone(event.target.value)}
-                className="w-full rounded border border-base-700 bg-base-950 px-2 py-1.5 text-xs text-ink-200 outline-none focus:border-amber-400"
+                className="w-full rounded border border-base-700 bg-base-950 px-2 py-1.5 text-xs text-ink-200 outline-none focus:border-brand"
               >
                 {TIMEZONE_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -111,7 +111,7 @@ export default function PreferencesMenu() {
           <button
             type="button"
             onClick={reset}
-            className="mt-3 w-full border-t border-base-700 pt-2 text-left text-[10px] text-ink-500 transition-colors hover:text-ink-300"
+            className="mt-3 w-full border-t border-base-700 pt-2 text-left text-[11px] text-ink-500 transition-colors hover:text-ink-300"
           >
             Reset display preferences
           </button>

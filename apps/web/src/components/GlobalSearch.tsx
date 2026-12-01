@@ -56,7 +56,7 @@ function Highlight({ text, term }: { text: string; term: string }) {
   return (
     <>
       {text.slice(0, index)}
-      <mark className="bg-amber-400/20 text-amber-300 rounded-sm">{text.slice(index, index + term.length)}</mark>
+      <mark className="bg-amber-400/20 text-brand rounded-sm">{text.slice(index, index + term.length)}</mark>
       {text.slice(index + term.length)}
     </>
   );
@@ -436,7 +436,7 @@ export default function GlobalSearch() {
         <span className="flex-1 truncate">
           {isClientPortal ? "Search your vehicles and devices…" : "Search or run a command…"}
         </span>
-        <kbd className="hidden sm:inline rounded border border-base-600 px-1.5 py-0.5 text-[10px] text-ink-500">⌘K</kbd>
+        <kbd className="hidden sm:inline rounded border border-base-600 px-1.5 py-0.5 text-[11px] text-ink-500">⌘K</kbd>
       </button>
 
       {open && (
@@ -468,7 +468,7 @@ export default function GlobalSearch() {
               <button
                 type="button"
                 onClick={close}
-                className="rounded border border-base-600 px-1.5 py-0.5 text-[10px] text-ink-500 hover:text-ink-200"
+                className="rounded border border-base-600 px-1.5 py-0.5 text-[11px] text-ink-500 hover:text-ink-200"
               >
                 Esc
               </button>
@@ -490,7 +490,7 @@ export default function GlobalSearch() {
               ) : (
                 sections.map((section) => (
                   <div key={section.label} className="mb-2">
-                    <div className="px-4 py-1 text-[10px] font-semibold uppercase tracking-widest text-ink-500">
+                    <div className="px-4 py-1 text-[11px] font-semibold uppercase tracking-widest text-ink-500">
                       {section.label}
                     </div>
                     {section.rows.map((row) => {
@@ -518,12 +518,12 @@ export default function GlobalSearch() {
                               <Highlight text={row.title} term={term} />
                             </span>
                             {row.subtitle && (
-                              <span className="mt-0.5 block truncate text-[11px] text-ink-500">
+                              <span className="mt-0.5 block truncate text-xs text-ink-500">
                                 <Highlight text={row.subtitle} term={term} />
                               </span>
                             )}
                           </span>
-                          <span className="mt-0.5 hidden shrink-0 text-[10px] uppercase tracking-wide text-ink-500 sm:block">
+                          <span className="mt-0.5 hidden shrink-0 text-[11px] uppercase tracking-wide text-ink-500 sm:block">
                             {row.run ? "Action" : row.group}
                           </span>
                         </button>
@@ -534,7 +534,7 @@ export default function GlobalSearch() {
               )}
             </div>
 
-            <div className="flex items-center gap-4 border-t border-base-700 px-4 py-2 text-[10px] text-ink-500">
+            <div className="flex items-center gap-4 border-t border-base-700 px-4 py-2 text-[11px] text-ink-500">
               <span>↑↓ navigate</span>
               <span>↵ open</span>
               <span>Esc close</span>
@@ -555,7 +555,7 @@ export default function GlobalSearch() {
             className="w-full max-w-md rounded-xl border border-base-700 bg-base-900 p-5 shadow-2xl"
             onMouseDown={(event) => event.stopPropagation()}
           >
-            <div className={`text-[10px] font-semibold uppercase tracking-widest ${ignitionTarget.cut ? "text-signal-red" : "text-amber-400"}`}>
+            <div className={`text-[11px] font-semibold uppercase tracking-widest ${ignitionTarget.cut ? "text-signal-red" : "text-brand"}`}>
               {ignitionTarget.cut ? "High-risk device command" : "Device command"}
             </div>
             <h2 className="mt-1 text-lg font-semibold text-ink-100">
@@ -566,7 +566,7 @@ export default function GlobalSearch() {
                 ? "This queues setdigout 1 1 through the tracker bridge. It is blocked while the vehicle is moving unless an admin forces it."
                 : "This queues setdigout 0 1 through the tracker bridge."}
             </p>
-            <label className="mt-4 block text-[10px] uppercase tracking-wide text-ink-500" htmlFor="ignition-reason">
+            <label className="mt-4 block text-[11px] uppercase tracking-wide text-ink-500" htmlFor="ignition-reason">
               Reason {ignitionTarget.cut ? "(required)" : "(optional)"}
             </label>
             <input

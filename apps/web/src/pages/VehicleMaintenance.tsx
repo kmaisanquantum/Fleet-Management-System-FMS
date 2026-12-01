@@ -80,7 +80,7 @@ export default function VehicleMaintenancePage() {
             {Array.isArray(maintenanceRecords) && maintenanceRecords.map((m) => (
               <tr key={m.id} className="hover:bg-base-800/50">
                 <td className="px-4 py-3 font-semibold">
-                  <Link to={`/vehicles/${m.vehicle_id}`} className="text-amber-400 hover:text-amber-300">
+                  <Link to={`/vehicles/${m.vehicle_id}`} className="text-brand hover:text-brand-strong">
                     {m.vehicle_number}
                   </Link>
                 </td>
@@ -90,7 +90,7 @@ export default function VehicleMaintenancePage() {
                 <td className="px-4 py-3">{m.technician || "—"}</td>
                 <td className="px-4 py-3 font-mono">{m.cost ? `K${m.cost.toFixed(2)}` : "—"}</td>
                 <td className="px-4 py-3">
-                  <span className="px-2 py-0.5 text-xs rounded font-medium bg-amber-950 text-amber-400 border border-amber-800">
+                  <span className="px-2 py-0.5 text-xs rounded font-medium bg-amber-400/10 text-brand border border-brand/40">
                     {m.status.replace("_", " ")}
                   </span>
                 </td>

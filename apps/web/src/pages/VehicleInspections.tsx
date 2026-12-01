@@ -83,16 +83,16 @@ export default function VehicleInspections() {
               <tr key={i.id} className="hover:bg-base-800/50">
                 <td className="px-4 py-3">{i.inspection_date}</td>
                 <td className="px-4 py-3 font-semibold">
-                  <Link to={`/vehicles/${i.vehicle_id}`} className="text-amber-400 hover:text-amber-300">
+                  <Link to={`/vehicles/${i.vehicle_id}`} className="text-brand hover:text-brand-strong">
                     {i.vehicle_number}
                   </Link>
                 </td>
                 <td className="px-4 py-3">{i.inspector_name}</td>
                 <td className="px-4 py-3">
                   <span className={`px-2 py-0.5 text-xs rounded font-medium ${
-                    i.result === "pass" ? "bg-emerald-950 text-emerald-400 border border-emerald-800" :
-                    i.result === "fail" ? "bg-red-950 text-red-400 border border-red-800" :
-                    "bg-amber-950 text-amber-400 border border-amber-800"
+                    i.result === "pass" ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/40" :
+                    i.result === "fail" ? "bg-red-500/15 text-red-400 border border-red-500/40" :
+                    "bg-amber-400/10 text-brand border border-brand/40"
                   }`}>
                     {i.result.replace("_", " ").toUpperCase()}
                   </span>

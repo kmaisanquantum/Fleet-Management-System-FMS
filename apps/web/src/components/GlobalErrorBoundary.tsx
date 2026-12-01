@@ -26,7 +26,7 @@ export default class GlobalErrorBoundary extends Component<{ children: ReactNode
     return (
       <div className="flex min-h-screen items-center justify-center bg-base-950 p-6">
         <div className="panel w-full max-w-lg p-6">
-          <div className="text-[10px] font-semibold uppercase tracking-widest text-signal-red">Application error</div>
+          <div className="text-[11px] font-semibold uppercase tracking-widest text-signal-red">Application error</div>
           <h1 className="mt-2 text-xl font-semibold text-ink-100">This screen could not be rendered</h1>
           <p className="mt-2 text-sm text-ink-400">
             The rest of the platform is still running. Reload this page, or return to your dashboard.
