@@ -27,6 +27,7 @@ import fleetDashboardRoutes from "./routes/fleetDashboard";
 import fleetAnalyticsRoutes from "./routes/fleetAnalytics";
 
 import gpsRoutes from "./routes/gps";
+import deviceInventoryRoutes from "./routes/deviceInventory";
 import telemetryRoutes from "./routes/telemetry";
 import meshsatRoutes from "./routes/meshsat";
 import meshsatMapRoutes from "./routes/meshsatMap";
@@ -82,6 +83,7 @@ app.use("/api/v1/fleet-dashboard", fleetDashboardRoutes);
 app.use("/api/v1/fleet-analytics", fleetAnalyticsRoutes);
 
 app.use("/api/v1/gps", gpsRoutes);
+app.use("/api/v1/device-inventory", deviceInventoryRoutes);
 // Mounted before the telemetry router so /api/telemetry/commands is handled here
 // (the telemetry router applies requireAuth to everything after /ingest).
 app.use("/api/telemetry/commands", deviceCommandsRoutes);

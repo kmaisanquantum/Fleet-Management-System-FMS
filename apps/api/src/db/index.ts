@@ -114,6 +114,13 @@ function migrateExistingDatabase() {
   addColumn("gps_devices", "capabilities", "TEXT");
   addColumn("gps_devices", "last_seen_at", "TEXT");
 
+  // gps_devices — vendor-neutral hardware identity + integration adapter.
+  addColumn("gps_devices", "vendor", "TEXT");
+  addColumn("gps_devices", "brand", "TEXT");
+  addColumn("gps_devices", "protocol", "TEXT");
+  addColumn("gps_devices", "adapter_key", "TEXT NOT NULL DEFAULT 'generic-http'");
+  addColumn("gps_devices", "notes", "TEXT");
+
   // gps_devices — latest tracker identity replies for the configurator header.
   addColumn("gps_devices", "firmware_version", "TEXT");
   addColumn("gps_devices", "device_info_json", "TEXT");
@@ -301,10 +308,47 @@ function migrateExistingDatabase() {
   runIgnoreErrors("UPDATE io_feature_map SET unit = 'km' WHERE io_id = 16 AND (unit IS NULL OR unit = '');");
   runIgnoreErrors("UPDATE io_feature_map SET unit = 'V' WHERE io_id IN (66, 67) AND (unit IS NULL OR unit = '');");
 
+  // Older databases constrain device_type/device_model to a fixed Teltonika
+  // list. Rebuild once to remove those CHECK constraints so other vendors can
+  // be registered. The new DDL contains 'generic', which marks the migration
+  // as applied on subsequent starts.
+  rebuildIfCheckMissing(
+    "gps_devices",
+    "generic",
+    `CREATE TABLE gps_devices (
+      id TEXT PRIMARY KEY,
+      vehicle_id TEXT REFERENCES vehicles(id),
+      device_identifier TEXT UNIQUE NOT NULL,
+      device_type TEXT NOT NULL DEFAULT 'generic',
+      device_model TEXT NOT NULL DEFAULT 'Unknown',
+      vendor TEXT,
+      brand TEXT,
+      protocol TEXT,
+      adapter_key TEXT NOT NULL DEFAULT 'generic-http',
+      capabilities TEXT,
+      client_id TEXT REFERENCES clients(id),
+      status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'inactive', 'maintenance')),
+      last_seen_at TEXT,
+      firmware_version TEXT,
+      device_info_json TEXT,
+      device_info_updated_at TEXT,
+      notes TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );`
+  );
+
   // Backfill device profiles: every pre-existing device row defaults to FMB125
-  // with the standard 2-DOUT capability profile.
+  // with the standard 2-DOUT capability profile. Vendor identity is inferred
+  // from the legacy transport family only when it has not been set.
   runIgnoreErrors("UPDATE gps_devices SET device_model = 'FMB125' WHERE device_model IS NULL OR device_model = '';");
   db.prepare("UPDATE gps_devices SET capabilities = ? WHERE capabilities IS NULL OR capabilities = ''").run(FMB125_CAPABILITIES_JSON);
+  runIgnoreErrors(`UPDATE gps_devices SET
+    vendor = CASE WHEN device_type = 'teltonika' THEN 'Teltonika' WHEN device_type = 'meshsat' THEN 'MeshSat' ELSE 'Unknown' END,
+    brand  = CASE WHEN device_type = 'teltonika' THEN 'Teltonika' WHEN device_type = 'meshsat' THEN 'MeshSat' ELSE 'Unknown' END,
+    protocol = CASE WHEN device_type = 'teltonika' THEN 'teltonika-codec12' WHEN device_type = 'meshsat' THEN 'meshsat-json' ELSE 'http-json' END,
+    adapter_key = CASE WHEN device_type = 'teltonika' THEN 'teltonika-codec12' WHEN device_type = 'meshsat' THEN 'meshsat-json' ELSE 'generic-http' END
+    WHERE vendor IS NULL OR vendor = '';`);
   runIgnoreErrors(`INSERT OR IGNORE INTO param_map (id, feature_key, param_id, description) VALUES
     ('pm-overspeed-threshold', 'overspeed_threshold',   1580, 'Overspeeding threshold (km/h)'),
     ('pm-idling-timeout',      'idling_timeout',        1581, 'Excessive idling timeout (seconds)'),
@@ -407,6 +451,8 @@ function migrateExistingDatabase() {
   runIgnoreErrors("CREATE INDEX IF NOT EXISTS idx_device_media_captured ON device_media(captured_at DESC);");
   runIgnoreErrors("CREATE INDEX IF NOT EXISTS idx_vehicles_client ON vehicles(client_id);");
   runIgnoreErrors("CREATE INDEX IF NOT EXISTS idx_gps_devices_client ON gps_devices(client_id);");
+  runIgnoreErrors("CREATE INDEX IF NOT EXISTS idx_gps_devices_adapter ON gps_devices(adapter_key);");
+  runIgnoreErrors("CREATE INDEX IF NOT EXISTS idx_gps_devices_vendor ON gps_devices(vendor);");
   runIgnoreErrors("CREATE INDEX IF NOT EXISTS idx_user_clients_user ON user_clients(user_id);");
   runIgnoreErrors("CREATE INDEX IF NOT EXISTS idx_fleet_exceptions_type ON fleet_exceptions(type);");
   runIgnoreErrors("CREATE INDEX IF NOT EXISTS idx_fuel_card_txn_card ON fuel_card_transactions(fuel_card_id, transaction_at DESC);");

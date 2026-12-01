@@ -7,6 +7,7 @@ import { requireRole } from "../middleware/rbac";
 import { resolveClientScopes } from "../utils/scope";
 import { writeAudit } from "../utils/audit";
 import { isDeviceOnline } from "../utils/deviceStatus";
+import { resolveDeviceAdapter } from "../services/deviceAdapters";
 import {
   buildCommand,
   COMMAND_ROLES,
@@ -143,19 +144,28 @@ interface DeviceRow {
   id: string;
   vehicle_id: string | null;
   client_id: string | null;
+  device_type: string | null;
   device_model: string | null;
+  adapter_key: string | null;
   last_seen_at: string | null;
 }
 
 function loadDevice(imei: string): DeviceRow | undefined {
   return db
-    .prepare("SELECT id, vehicle_id, client_id, device_model, last_seen_at FROM gps_devices WHERE device_identifier = ?")
+    .prepare(`
+      SELECT id, vehicle_id, client_id, device_type, device_model, adapter_key, last_seen_at
+      FROM gps_devices WHERE device_identifier = ?
+    `)
     .get(imei) as DeviceRow | undefined;
 }
 
 function assertDeviceAccess(device: DeviceRow | undefined, req: any): { status: number; error: string } | null {
   if (!device) return { status: 404, error: "Unknown device" };
   if (!device.vehicle_id) return { status: 400, error: "Device not bound to a vehicle" };
+  const adapter = resolveDeviceAdapter(device.adapter_key, device.device_type);
+  if (!adapter.supportsConfiguration) {
+    return { status: 400, error: `Remote configuration is not supported by the '${adapter.label}' adapter` };
+  }
   const scope = resolveClientScopes(req.user);
   if (scope && (!device.client_id || !scope.includes(device.client_id))) {
     return { status: 403, error: "Forbidden: device is outside your client scope" };
@@ -362,7 +372,8 @@ router.get("/", requireAuth, (req, res, next) => {
   try {
     const scope = resolveClientScopes(req.user);
     let sql = `
-      SELECT d.device_identifier AS imei, d.device_model, d.vehicle_id, d.client_id,
+      SELECT d.device_identifier AS imei, d.device_model, d.device_type, d.adapter_key,
+             d.vendor, d.brand, d.vehicle_id, d.client_id,
              d.last_seen_at, d.firmware_version,
              v.vehicle_number, v.registration_number
       FROM gps_devices d

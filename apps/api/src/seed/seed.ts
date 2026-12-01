@@ -292,8 +292,11 @@ const TELTONIKA_TRACKERS = [
 for (const t of TELTONIKA_TRACKERS) {
   const devId = uuid();
   db.prepare(`
-    INSERT INTO gps_devices (id, vehicle_id, device_identifier, device_type, device_model, capabilities, client_id, status)
-    VALUES (?, ?, ?, 'teltonika', 'FMB125', ?, ?, 'active')
+    INSERT INTO gps_devices (
+      id, vehicle_id, device_identifier, device_type, device_model,
+      vendor, brand, protocol, adapter_key, capabilities, client_id, status
+    )
+    VALUES (?, ?, ?, 'teltonika', 'FMB125', 'Teltonika', 'Teltonika', 'teltonika-codec12', 'teltonika-codec12', ?, ?, 'active')
   `).run(devId, t.vehicleId, t.imei, FMB125_CAPABILITIES_JSON, t.clientId);
   db.prepare("UPDATE vehicles SET gps_device_id = ? WHERE id = ?").run(devId, t.vehicleId);
 }

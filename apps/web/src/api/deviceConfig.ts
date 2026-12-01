@@ -59,6 +59,10 @@ export interface TeltonikaRegistry {
 export interface DeviceSummary {
   imei: string;
   device_model: string | null;
+  device_type?: string | null;
+  adapter_key?: string | null;
+  vendor?: string | null;
+  brand?: string | null;
   vehicle_id: string | null;
   client_id: string | null;
   last_seen_at: string | null;

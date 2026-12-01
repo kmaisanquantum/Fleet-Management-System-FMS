@@ -10,14 +10,13 @@ import {
   VEHICLE_ACTIVE_DRIVER_JOIN,
   assignDriverToVehicle,
 } from "../services/vehicleAssignments";
+import { getDeviceAdapter, resolveDeviceAdapter } from "../services/deviceAdapters";
 
 const router = Router();
 router.use(requireAuth);
 
 const FLEET_WRITE_ROLES = ["admin", "fleet_admin", "fleet_manager"];
 
-const GPS_DEVICE_TYPES = ["meshsat", "teltonika"] as const;
-const GPS_DEVICE_MODELS = ["FMB125", "FMC130", "FMC650", "FMB920", "DUALCAM"] as const;
 const GPS_DEVICE_STATUSES = ["active", "inactive", "maintenance"] as const;
 
 /** Vehicle row plus its tracker and currently assigned driver, when present. */
@@ -27,6 +26,10 @@ const VEHICLE_SELECT = `
     gd.device_identifier AS gps_imei,
     gd.device_type AS gps_device_type,
     gd.device_model AS gps_device_model,
+    gd.vendor AS gps_device_vendor,
+    gd.brand AS gps_device_brand,
+    gd.protocol AS gps_device_protocol,
+    gd.adapter_key AS gps_device_adapter_key,
     gd.status AS gps_device_status,
     va_active.id AS assignment_id,
     va_active.driver_id AS assigned_driver_id,
@@ -211,15 +214,24 @@ const vehicleSchema = z.object({
   tankCapacityLitres: z.number().optional(),
   expectedKmPerL: z.number().optional(),
   gpsImei: z.string().trim().max(64).optional(),
-  gpsDeviceType: z.enum(GPS_DEVICE_TYPES).optional(),
-  gpsDeviceModel: z.enum(GPS_DEVICE_MODELS).optional(),
+  // Legacy transport family kept for API compatibility; adapterKey is preferred.
+  gpsDeviceType: z.string().trim().max(40).optional(),
+  gpsDeviceModel: z.string().trim().max(120).optional(),
+  gpsDeviceVendor: z.string().trim().max(80).optional(),
+  gpsDeviceBrand: z.string().trim().max(80).optional(),
+  gpsDeviceProtocol: z.string().trim().max(80).optional(),
+  gpsDeviceAdapterKey: z.string().trim().max(80).optional(),
   gpsDeviceStatus: z.enum(GPS_DEVICE_STATUSES).optional(),
 });
 
 type GpsDeviceInput = {
   gpsImei?: string;
-  gpsDeviceType?: (typeof GPS_DEVICE_TYPES)[number];
-  gpsDeviceModel?: (typeof GPS_DEVICE_MODELS)[number];
+  gpsDeviceType?: string;
+  gpsDeviceModel?: string;
+  gpsDeviceVendor?: string;
+  gpsDeviceBrand?: string;
+  gpsDeviceProtocol?: string;
+  gpsDeviceAdapterKey?: string;
   gpsDeviceStatus?: (typeof GPS_DEVICE_STATUSES)[number];
 };
 
@@ -230,8 +242,8 @@ type GpsDeviceInput = {
 function syncGpsDevice(vehicleId: string, input: GpsDeviceInput) {
   if (input.gpsImei === undefined) return;
 
-  const vehicle = db.prepare("SELECT gps_device_id FROM vehicles WHERE id = ?").get(vehicleId) as
-    | { gps_device_id: string | null }
+  const vehicle = db.prepare("SELECT gps_device_id, client_id FROM vehicles WHERE id = ?").get(vehicleId) as
+    | { gps_device_id: string | null; client_id: string | null }
     | undefined;
   if (!vehicle) return;
 
@@ -247,12 +259,42 @@ function syncGpsDevice(vehicleId: string, input: GpsDeviceInput) {
   }
 
   const existing = db.prepare(`
-    SELECT id, vehicle_id, device_type, device_model, status
+    SELECT id, vehicle_id, device_type, device_model, vendor, brand, protocol, adapter_key,
+           capabilities, status
     FROM gps_devices
     WHERE device_identifier = ?
   `).get(imei) as
-    | { id: string; vehicle_id: string | null; device_type: string; device_model: string | null; status: string }
+    | {
+        id: string;
+        vehicle_id: string | null;
+        device_type: string;
+        device_model: string | null;
+        vendor: string | null;
+        brand: string | null;
+        protocol: string | null;
+        adapter_key: string | null;
+        capabilities: string | null;
+        status: string;
+      }
     | undefined;
+
+  const adapter = input.gpsDeviceAdapterKey
+    ? getDeviceAdapter(input.gpsDeviceAdapterKey)
+    : input.gpsDeviceType
+      ? resolveDeviceAdapter(null, input.gpsDeviceType)
+      : resolveDeviceAdapter(existing?.adapter_key, existing?.device_type);
+  if (!adapter) throw new Error(`Unknown device adapter '${input.gpsDeviceAdapterKey}'`);
+
+  const adapterChanged = !!existing && adapter.key !== existing.adapter_key;
+  const vendor = input.gpsDeviceVendor?.trim() || (adapterChanged ? adapter.vendor : existing?.vendor) || adapter.vendor;
+  const brand = input.gpsDeviceBrand?.trim() || (adapterChanged ? adapter.vendor : existing?.brand) || vendor;
+  const deviceModel = input.gpsDeviceModel?.trim() ||
+    (adapterChanged ? adapter.defaultModel : existing?.device_model) || adapter.defaultModel;
+  const protocol = input.gpsDeviceProtocol?.trim() ||
+    (adapterChanged ? adapter.protocol : existing?.protocol) || adapter.protocol;
+  const capabilities = adapterChanged
+    ? JSON.stringify(adapter.defaultCapabilities)
+    : existing?.capabilities || JSON.stringify(adapter.defaultCapabilities);
 
   let deviceId: string;
   if (existing) {
@@ -265,26 +307,42 @@ function syncGpsDevice(vehicleId: string, input: GpsDeviceInput) {
     }
     db.prepare(`
       UPDATE gps_devices
-      SET vehicle_id = ?, device_type = ?, device_model = ?, status = ?, updated_at = datetime('now')
+      SET vehicle_id = ?, device_type = ?, device_model = ?, vendor = ?, brand = ?, protocol = ?,
+          adapter_key = ?, capabilities = ?, client_id = ?, status = ?,
+          updated_at = datetime('now')
       WHERE id = ?
     `).run(
       vehicleId,
-      input.gpsDeviceType ?? existing.device_type ?? "meshsat",
-      input.gpsDeviceModel ?? existing.device_model ?? "FMB125",
+      adapter.transportType,
+      deviceModel,
+      vendor,
+      brand,
+      protocol,
+      adapter.key,
+      capabilities,
+      vehicle.client_id,
       input.gpsDeviceStatus ?? existing.status ?? "active",
       deviceId,
     );
   } else {
     deviceId = uuid();
     db.prepare(`
-      INSERT INTO gps_devices (id, vehicle_id, device_identifier, device_type, device_model, status)
-      VALUES (?, ?, ?, ?, ?, ?)
+      INSERT INTO gps_devices (
+        id, vehicle_id, device_identifier, device_type, device_model,
+        vendor, brand, protocol, adapter_key, capabilities, client_id, status
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       deviceId,
       vehicleId,
       imei,
-      input.gpsDeviceType ?? "meshsat",
-      input.gpsDeviceModel ?? "FMB125",
+      adapter.transportType,
+      deviceModel,
+      vendor,
+      brand,
+      protocol,
+      adapter.key,
+      capabilities,
+      vehicle.client_id,
       input.gpsDeviceStatus ?? "active",
     );
   }

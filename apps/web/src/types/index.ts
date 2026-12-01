@@ -130,8 +130,12 @@ export interface Vehicle {
   registration_expiry: string | null;
   gps_device_id: string | null;
   gps_imei: string | null;
-  gps_device_type: "meshsat" | "teltonika" | null;
-  gps_device_model: "FMB125" | "FMC130" | "FMC650" | "FMB920" | "DUALCAM" | null;
+  gps_device_type: string | null;
+  gps_device_model: string | null;
+  gps_device_vendor: string | null;
+  gps_device_brand: string | null;
+  gps_device_protocol: string | null;
+  gps_device_adapter_key: string | null;
   gps_device_status: "active" | "inactive" | "maintenance" | null;
   assignment_id?: string | null;
   assigned_driver_id?: string | null;

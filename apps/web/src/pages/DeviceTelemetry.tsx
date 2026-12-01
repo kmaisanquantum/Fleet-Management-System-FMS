@@ -160,12 +160,16 @@ export default function DeviceTelemetry() {
   const load = useCallback(async () => {
     if (!imei) return;
     try {
-      const configPromise = deviceConfigApi.get(imei).catch(() => null);
-      const [featuresRes, commandsRes, mediaRes, configRes] = await Promise.all([
-        telemetryApi.features(imei),
-        telemetryApi.commands.list(imei),
-        telemetryApi.media(imei),
-        configPromise,
+      const featuresRes = await telemetryApi.features(imei);
+      const adapter = featuresRes.data.adapter;
+      const [commandsRes, mediaRes, configRes] = await Promise.all([
+        adapter?.supports_commands
+          ? telemetryApi.commands.list(imei).catch(() => ({ data: [] as DeviceCommand[] }))
+          : Promise.resolve({ data: [] as DeviceCommand[] }),
+        telemetryApi.media(imei).catch(() => ({ data: [] as DeviceMedia[] })),
+        adapter?.supports_configuration
+          ? deviceConfigApi.get(imei).catch(() => null)
+          : Promise.resolve(null),
       ]);
       setDevice(featuresRes.data);
       setCommands(commandsRes.data);
@@ -408,6 +412,9 @@ export default function DeviceTelemetry() {
 
   const live = device.live;
   const capabilities = device.capabilities;
+  const adapter = device.adapter;
+  const supportsConfiguration = adapter?.supports_configuration ?? false;
+  const supportsCommands = adapter?.supports_commands ?? false;
 
   // Current immobilizer-relevant state, decoded from the latest IO payload:
   // IO 239 = ignition state, IO 179 = DOUT1 / immobilizer output.
@@ -424,13 +431,12 @@ export default function DeviceTelemetry() {
   // them remotely can lock the tracker out of MeshSat, so surface a warning.
   const serverParamWarning = Number.isInteger(rawParamId) && rawParamId >= 2000 && rawParamId <= 2199;
 
-  // Capability-driven tabs: the three core tabs are always present; the camera
-  // and CAN/BLE tabs appear only when the device hardware supports them.
-  const tabs: { key: TabKey; label: string }[] = [
-    { key: "immobilizer", label: "Immobilizer" },
-    { key: "fuel", label: "Fuel & Telemetry" },
-    { key: "parameters", label: "Configuration" },
-  ];
+  // Adapter- and capability-driven tabs. Monitoring-only adapters never see
+  // Teltonika immobilizer or parameter controls.
+  const tabs: { key: TabKey; label: string }[] = [];
+  if (supportsCommands) tabs.push({ key: "immobilizer", label: "Immobilizer" });
+  tabs.push({ key: "fuel", label: supportsConfiguration ? "Fuel & Telemetry" : "Telemetry" });
+  if (supportsConfiguration) tabs.push({ key: "parameters", label: "Configuration" });
   if (capabilities?.has_camera) tabs.push({ key: "camera", label: "Camera / Media" });
   if (capabilities?.has_can_j1939 || capabilities?.has_ble_sensors) tabs.push({ key: "canble", label: "CAN / BLE" });
   const activeTab: TabKey = tabs.some((t) => t.key === tab) ? tab : "fuel";
@@ -445,6 +451,9 @@ export default function DeviceTelemetry() {
             {device.device_model && (
               <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-base-800 text-ink-400">{device.device_model}</span>
             )}
+            {adapter && (
+              <span className="text-[11px] px-2 py-0.5 rounded bg-base-800 text-ink-400">{adapter.label}</span>
+            )}
             {device.online === false && (
               <span className="badge bg-signal-red/15 text-signal-red">Offline</span>
             )}
@@ -458,12 +467,14 @@ export default function DeviceTelemetry() {
           )}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link
-            to={`/device-configurator/${encodeURIComponent(device.imei)}`}
-            className="btn-primary text-xs px-3 py-2"
-          >
-            Open Configurator Workspace
-          </Link>
+          {supportsConfiguration && (
+            <Link
+              to={`/device-configurator/${encodeURIComponent(device.imei)}`}
+              className="btn-primary text-xs px-3 py-2"
+            >
+              Open Configurator Workspace
+            </Link>
+          )}
           <Link to="/telemetry" className="btn-secondary text-xs px-3 py-2">&larr; Back to live status</Link>
         </div>
       </div>
@@ -979,7 +990,7 @@ export default function DeviceTelemetry() {
         <div className="panel p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-ink-100 uppercase tracking-wider">Camera / Media</h2>
-            {canCommand && (
+            {canCommand && supportsCommands && (
               <button onClick={() => requestCamera(1)} disabled={busy} className="btn-secondary text-xs px-3 py-2">
                 Request Snapshot
               </button>

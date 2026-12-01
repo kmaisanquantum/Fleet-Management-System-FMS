@@ -6,6 +6,7 @@ import { requireRole } from "../middleware/rbac";
 import { resolveClientScopes } from "../utils/scope";
 import { writeAudit } from "../utils/audit";
 import { applyConfigAck, parseTrackerReply, recordDeviceInfoReply, ConfigValue } from "../services/deviceConfig";
+import { resolveDeviceAdapter } from "../services/deviceAdapters";
 import {
   buildCommand,
   COMMAND_ROLES,
@@ -134,10 +135,16 @@ router.post("/", requireRole(...COMMAND_ROLES), async (req, res, next) => {
     const reason = (parsed.data.reason ?? "").trim() || null;
 
     const device = db
-      .prepare("SELECT id, vehicle_id, client_id FROM gps_devices WHERE device_identifier = ?")
-      .get(imei) as { id: string; vehicle_id: string | null; client_id: string | null } | undefined;
+      .prepare("SELECT id, vehicle_id, client_id, device_type, adapter_key FROM gps_devices WHERE device_identifier = ?")
+      .get(imei) as
+      | { id: string; vehicle_id: string | null; client_id: string | null; device_type: string | null; adapter_key: string | null }
+      | undefined;
     if (!device) return res.status(404).json({ error: "Unknown device", details: `No gps_device registered for IMEI '${imei}'` });
     if (!device.vehicle_id) return res.status(400).json({ error: "Device not bound to a vehicle" });
+    const adapter = resolveDeviceAdapter(device.adapter_key, device.device_type);
+    if (!adapter.supportsCommands) {
+      return res.status(400).json({ error: `Remote commands are not supported by the '${adapter.label}' adapter` });
+    }
 
     const scope = resolveClientScopes(req.user);
     if (scope && (!device.client_id || !scope.includes(device.client_id))) {
