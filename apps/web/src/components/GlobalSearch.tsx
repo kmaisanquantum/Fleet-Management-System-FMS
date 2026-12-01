@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { searchApi, type SearchGroup } from "../api/search";
+import { deviceInventoryApi, type DeviceInventoryItem } from "../api/deviceInventory";
 import { telemetryApi } from "../api/telemetry";
 import { useAuth } from "../context/AuthContext";
 import { usePreferences } from "../context/PreferencesContext";
@@ -81,6 +82,11 @@ export default function GlobalSearch() {
   const [error, setError] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [ignitionTarget, setIgnitionTarget] = useState<IgnitionTarget | null>(null);
+  const [ignitionPickerOpen, setIgnitionPickerOpen] = useState(false);
+  const [ignitionDevices, setIgnitionDevices] = useState<DeviceInventoryItem[]>([]);
+  const [ignitionDeviceFilter, setIgnitionDeviceFilter] = useState("");
+  const [ignitionDevicesLoading, setIgnitionDevicesLoading] = useState(false);
+  const [ignitionDevicesError, setIgnitionDevicesError] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [force, setForce] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -88,6 +94,7 @@ export default function GlobalSearch() {
   const inputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const reasonRef = useRef<HTMLInputElement>(null);
+  const ignitionFilterRef = useRef<HTMLInputElement>(null);
 
   const term = query.trim();
 
@@ -96,6 +103,33 @@ export default function GlobalSearch() {
     const timer = window.setTimeout(() => reasonRef.current?.focus(), 0);
     return () => window.clearTimeout(timer);
   }, [ignitionTarget]);
+
+  useEffect(() => {
+    if (!ignitionPickerOpen) return;
+    setIgnitionDeviceFilter("");
+    setIgnitionDevicesError(null);
+    setIgnitionDevicesLoading(true);
+    const timer = window.setTimeout(() => ignitionFilterRef.current?.focus(), 0);
+    let cancelled = false;
+    deviceInventoryApi
+      .list({ status: "active" })
+      .then((res) => {
+        if (cancelled) return;
+        setIgnitionDevices(res.data.filter((device) => !!device.vehicle_id && !!device.adapter?.supports_commands));
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setIgnitionDevices([]);
+        setIgnitionDevicesError(err instanceof Error ? err.message : "Could not load devices");
+      })
+      .finally(() => {
+        if (!cancelled) setIgnitionDevicesLoading(false);
+      });
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [ignitionPickerOpen]);
 
   useEffect(() => {
     function onShortcut(event: globalThis.KeyboardEvent) {
@@ -192,12 +226,35 @@ export default function GlobalSearch() {
     setIgnitionTarget(target);
   }, []);
 
+  const chooseIgnition = useCallback((device: DeviceInventoryItem, cut: boolean) => {
+    setIgnitionPickerOpen(false);
+    openIgnition({
+      imei: device.device_identifier,
+      vehicle: device.vehicle_number ?? device.registration_number ?? device.device_identifier,
+      cut,
+    });
+  }, [openIgnition]);
+
   const actionRows = useMemo<Row[]>(() => {
     const target =
       serverGroups.find((group) => group.type === "vehicles")?.results.find((result) => result.device_imei) ??
       serverGroups.find((group) => group.type === "devices")?.results.find((result) => result.device_imei);
 
     const actions: Row[] = [];
+    if (canCommand) {
+      actions.push({
+        key: "action:ignition-control",
+        group: "Quick actions",
+        title: "Immobilizer / remote ignition",
+        subtitle: "Choose a command-capable vehicle to cut or restore ignition",
+        danger: true,
+        keywords: "immobilizer immobiliser immobilize immobilise stop halt relay dout cut ignition",
+        run: () => {
+          close();
+          setIgnitionPickerOpen(true);
+        },
+      });
+    }
     if (canCommand && target?.device_imei) {
       actions.push({
         key: "action:ignition-cut",
@@ -205,7 +262,7 @@ export default function GlobalSearch() {
         title: `Cut ignition · ${target.title}`,
         subtitle: "Queue setdigout 1 1 · confirmation and reason required",
         danger: true,
-        keywords: "immobilise immobilize stop halt relay dout cut ignition",
+        keywords: "immobilizer immobiliser immobilize immobilise stop halt relay dout cut ignition",
         run: () => {
           close();
           openIgnition({ imei: target.device_imei!, vehicle: target.title, cut: true });
@@ -334,6 +391,21 @@ export default function GlobalSearch() {
     toggleDensity,
     toggleTheme,
   ]);
+
+  const filteredIgnitionDevices = useMemo(() => {
+    const needle = ignitionDeviceFilter.trim().toLowerCase();
+    if (!needle) return ignitionDevices;
+    return ignitionDevices.filter((device) =>
+      [
+        device.vehicle_number,
+        device.registration_number,
+        device.device_identifier,
+        device.device_model,
+        device.vendor,
+        device.adapter?.label,
+      ].some((value) => value?.toLowerCase().includes(needle))
+    );
+  }, [ignitionDevices, ignitionDeviceFilter]);
 
   const sections = useMemo<Section[]>(() => {
     const entitySections = serverGroups.map((group) => ({
@@ -543,6 +615,82 @@ export default function GlobalSearch() {
                   ? "Search covers your vehicles, devices and pages"
                   : "Search covers entities, pages and permission-gated actions"}
               </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {ignitionPickerOpen && (
+        <div
+          className="fixed inset-0 z-[70] flex items-start justify-center bg-black/75 p-4 pt-[10vh]"
+          onMouseDown={() => setIgnitionPickerOpen(false)}
+        >
+          <div
+            className="flex max-h-[75vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-base-700 bg-base-900 shadow-2xl"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <div className="border-b border-base-700 px-5 py-4">
+              <div className="text-[11px] font-semibold uppercase tracking-widest text-signal-red">
+                Immobilizer / remote ignition
+              </div>
+              <h2 className="mt-1 text-lg font-semibold text-ink-100">Choose a command-capable vehicle</h2>
+              <p className="mt-1 text-xs text-ink-400">
+                Only active devices whose adapter supports remote commands are listed. Every cut requires a reason and confirmation.
+              </p>
+              <input
+                ref={ignitionFilterRef}
+                value={ignitionDeviceFilter}
+                onChange={(event) => setIgnitionDeviceFilter(event.target.value)}
+                className="input mt-3 text-xs"
+                placeholder="Filter by vehicle, registration, IMEI or model…"
+                aria-label="Filter command-capable vehicles"
+              />
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto py-2">
+              {ignitionDevicesLoading ? (
+                <div className="px-5 py-8 text-center text-xs text-ink-500">Loading command-capable devices…</div>
+              ) : ignitionDevicesError ? (
+                <div className="px-5 py-8 text-center text-xs text-signal-red">{ignitionDevicesError}</div>
+              ) : filteredIgnitionDevices.length === 0 ? (
+                <div className="px-5 py-8 text-center text-xs text-ink-500">
+                  No command-capable devices found. Check that the device adapter supports commands and is assigned to a vehicle.
+                </div>
+              ) : (
+                filteredIgnitionDevices.map((device) => (
+                  <div
+                    key={device.id}
+                    className="flex items-center gap-3 border-b border-base-800 px-5 py-3 last:border-b-0"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm text-ink-100">
+                        {device.vehicle_number ?? device.registration_number ?? device.device_identifier}
+                      </div>
+                      <div className="mt-0.5 truncate text-xs text-ink-500">
+                        {[device.registration_number, device.device_identifier, device.adapter?.label].filter(Boolean).join(" · ")}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => chooseIgnition(device, true)}
+                      className="btn-secondary shrink-0 border-signal-red/40 px-2 py-1 text-[11px] text-signal-red hover:border-signal-red"
+                    >
+                      Cut
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => chooseIgnition(device, false)}
+                      className="btn-secondary shrink-0 px-2 py-1 text-[11px]"
+                    >
+                      Restore
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="flex justify-end border-t border-base-700 px-5 py-3">
+              <button type="button" className="btn-secondary" onClick={() => setIgnitionPickerOpen(false)}>
+                Cancel
+              </button>
             </div>
           </div>
         </div>
