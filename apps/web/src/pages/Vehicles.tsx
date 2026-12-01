@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 import { deviceConfigApi, type BulkConfigResult } from "../api/deviceConfig";
 import { deviceInventoryApi } from "../api/deviceInventory";
@@ -28,6 +28,7 @@ export default function Vehicles() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [vehicleNumber, setVehicleNumber] = useState("");
   const [registrationNumber, setRegistrationNumber] = useState("");
@@ -97,6 +98,15 @@ export default function Vehicles() {
     resetForm();
     setShowModal(true);
   };
+
+  useEffect(() => {
+    if (searchParams.get("new") !== "1") return;
+    handleOpenCreate();
+    const next = new URLSearchParams(searchParams);
+    next.delete("new");
+    setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, setSearchParams]);
 
   const handleOpenEdit = (v: Vehicle) => {
     setEditingId(v.id);

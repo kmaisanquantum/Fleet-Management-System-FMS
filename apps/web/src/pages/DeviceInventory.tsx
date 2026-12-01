@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 import {
   deviceInventoryApi,
@@ -75,6 +75,7 @@ export default function DeviceInventory() {
   const [adapterFilter, setAdapterFilter] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
   const [form, setForm] = useState<FormState>(emptyForm());
   const [saving, setSaving] = useState(false);
 
@@ -131,6 +132,15 @@ export default function DeviceInventory() {
     setNotice(null);
     setShowModal(true);
   };
+
+  useEffect(() => {
+    if (loading || searchParams.get("new") !== "1") return;
+    openCreate();
+    const next = new URLSearchParams(searchParams);
+    next.delete("new");
+    setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, searchParams, setSearchParams]);
 
   const openEdit = (device: DeviceInventoryItem) => {
     setEditingId(device.id);

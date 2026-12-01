@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 import { Vehicle, VehicleMaintenance } from "../types";
 
@@ -8,6 +8,7 @@ export default function VehicleMaintenancePage() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [vehicleId, setVehicleId] = useState("");
   const [maintenanceType, setMaintenanceType] = useState<"scheduled_service" | "unscheduled_repair" | "inspection_fix" | "other">("scheduled_service");
@@ -31,6 +32,14 @@ export default function VehicleMaintenancePage() {
   useEffect(() => {
     fetchData();
   }, []);
+
+  useEffect(() => {
+    if (searchParams.get("new") !== "1") return;
+    setShowModal(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete("new");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
