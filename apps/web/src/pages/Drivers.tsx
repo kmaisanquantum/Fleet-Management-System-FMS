@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 import { Driver, Vehicle } from "../types";
 
@@ -9,6 +9,7 @@ export default function Drivers() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [employeeNumber, setEmployeeNumber] = useState("");
   const [name, setName] = useState("");
@@ -50,6 +51,15 @@ export default function Drivers() {
     resetForm();
     setShowModal(true);
   };
+
+  useEffect(() => {
+    if (searchParams.get("new") !== "1") return;
+    handleOpenCreate();
+    const next = new URLSearchParams(searchParams);
+    next.delete("new");
+    setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, setSearchParams]);
 
   const handleOpenEdit = (d: Driver) => {
     setEditingId(d.id);

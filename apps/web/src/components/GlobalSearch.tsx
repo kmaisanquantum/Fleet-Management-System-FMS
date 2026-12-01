@@ -284,6 +284,30 @@ export default function GlobalSearch() {
     if (!isClientPortal) {
       actions.push(
         {
+          key: "action:register-vehicle",
+          group: "Quick actions",
+          title: "Register vehicle",
+          subtitle: "Open the vehicle registration form",
+          href: "/vehicles?new=1",
+          keywords: "vehicle fleet register add create new",
+        },
+        {
+          key: "action:add-driver",
+          group: "Quick actions",
+          title: "Add driver",
+          subtitle: "Open the driver registration form",
+          href: "/drivers?new=1",
+          keywords: "driver employee register add create new",
+        },
+        {
+          key: "action:create-allocation",
+          group: "Quick actions",
+          title: "Create vehicle allocation",
+          subtitle: "Assign a vehicle to a driver or custodian",
+          href: "/fleet-allocations?new=1",
+          keywords: "allocation assignment custodian assign create",
+        },
+        {
           key: "action:log-fuel",
           group: "Quick actions",
           title: "Log vehicle fuel",
@@ -292,14 +316,65 @@ export default function GlobalSearch() {
           keywords: "fuel refuel receipt log create",
         },
         {
+          key: "action:register-fuel-card",
+          group: "Quick actions",
+          title: "Register fuel card",
+          subtitle: "Open the fuel card registration form",
+          href: "/fuel-cards?new=1",
+          keywords: "fuel card register add create new",
+        },
+        {
           key: "action:create-trip",
           group: "Quick actions",
           title: "Create trip",
           subtitle: "Open the trip log form",
           href: "/fleet-trips?new=1",
           keywords: "trip mileage journey create log",
+        },
+        {
+          key: "action:new-inspection",
+          group: "Quick actions",
+          title: "New daily inspection",
+          subtitle: "Open the vehicle inspection form",
+          href: "/fleet-inspections?new=1",
+          keywords: "inspection checklist daily create new",
+        },
+        {
+          key: "action:schedule-maintenance",
+          group: "Quick actions",
+          title: "Schedule maintenance",
+          subtitle: "Open the maintenance work order form",
+          href: "/fleet-maintenance?new=1",
+          keywords: "maintenance service repair work order schedule create",
+        },
+        {
+          key: "action:register-device",
+          group: "Quick actions",
+          title: "Register device",
+          subtitle: "Add a tracker or endpoint monitor to the inventory",
+          href: "/device-inventory?new=1",
+          keywords: "device tracker imei register add create new",
+        },
+        {
+          key: "action:add-camera",
+          group: "Quick actions",
+          title: "Add camera feed",
+          subtitle: "Open the camera feed form",
+          href: "/cameras?new=1",
+          keywords: "camera feed add register create new",
         }
       );
+    }
+
+    if (user?.role === "admin") {
+      actions.push({
+        key: "action:add-user",
+        group: "Quick actions",
+        title: "Add user",
+        subtitle: "Open the user and role form",
+        href: "/users?new=1",
+        keywords: "user role access account register add create new",
+      });
     }
 
     actions.push(
@@ -390,6 +465,7 @@ export default function GlobalSearch() {
     toast,
     toggleDensity,
     toggleTheme,
+    user,
   ]);
 
   const filteredIgnitionDevices = useMemo(() => {

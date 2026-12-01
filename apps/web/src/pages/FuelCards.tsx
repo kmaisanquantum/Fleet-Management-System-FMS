@@ -54,7 +54,7 @@ function emptySwipe() {
 }
 
 export default function FuelCards() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const searchParam = searchParams.get("search");
   const [cards, setCards] = useState<FuelCard[]>([]);
   const [transactions, setTransactions] = useState<FuelCardTransaction[]>([]);
@@ -123,6 +123,15 @@ export default function FuelCards() {
     setCardForm({ ...EMPTY_CARD });
     setCardModal(true);
   }
+
+  useEffect(() => {
+    if (searchParams.get("new") !== "1") return;
+    openNewCard();
+    const next = new URLSearchParams(searchParams);
+    next.delete("new");
+    setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, setSearchParams]);
 
   function openEditCard(card: FuelCard) {
     setEditingCard(card);

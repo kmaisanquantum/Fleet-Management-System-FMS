@@ -48,7 +48,7 @@ const MODE_LABEL: Record<CameraFeed["mode"], string> = {
 };
 
 export default function Cameras() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const searchParam = searchParams.get("search");
   const [feeds, setFeeds] = useState<CameraFeed[]>([]);
   const [summary, setSummary] = useState<CameraSummary | null>(null);
@@ -132,6 +132,15 @@ export default function Cameras() {
     setForm({ ...EMPTY_FEED, depot: depotFilter, vehicleId: vehicleFilter });
     setModal(true);
   }
+
+  useEffect(() => {
+    if (searchParams.get("new") !== "1") return;
+    openNew();
+    const next = new URLSearchParams(searchParams);
+    next.delete("new");
+    setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, setSearchParams]);
 
   function openEdit(feed: CameraFeed) {
     setEditing(feed);

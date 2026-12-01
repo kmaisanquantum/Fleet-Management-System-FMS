@@ -20,7 +20,7 @@ interface Role {
 }
 
 export default function Users() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const searchParam = searchParams.get("search");
   const [users, setUsers] = useState<UserRow[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
@@ -69,6 +69,14 @@ export default function Users() {
     fetchUsers();
     fetchRoles();
   }, []);
+
+  useEffect(() => {
+    if (searchParams.get("new") !== "1") return;
+    setShowAddModal(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete("new");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const handleAddSubmit = async (e: FormEvent) => {
     e.preventDefault();
