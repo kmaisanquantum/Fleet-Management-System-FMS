@@ -53,6 +53,12 @@ export function initSchema() {
   // existing database (CREATE TABLE IF NOT EXISTS is a no-op there). Ensure
   // those columns exist before the schema script runs so its seeds don't fail.
   addColumn("io_feature_map", "scale_factor", "REAL NOT NULL DEFAULT 1");
+  // Fuel card webhook provenance. Added before schema.sql so its partial unique
+  // indexes can be created on databases that predate these columns.
+  addColumn("fuel_card_transactions", "provider", "TEXT");
+  addColumn("fuel_card_transactions", "external_id", "TEXT");
+  addColumn("fuel_stations", "provider", "TEXT");
+  addColumn("fuel_stations", "external_id", "TEXT");
 
   db.exec(schema);
 
@@ -137,6 +143,12 @@ function migrateExistingDatabase() {
   addColumn("vehicles", "current_engine_hours", "REAL");
   // Offline watchdog: updated on every successful ingest.
   addColumn("vehicles", "last_seen_at", "TEXT");
+
+  // Fuel cards — provider-neutral webhook provenance and station mapping.
+  addColumn("fuel_card_transactions", "provider", "TEXT");
+  addColumn("fuel_card_transactions", "external_id", "TEXT");
+  addColumn("fuel_stations", "provider", "TEXT");
+  addColumn("fuel_stations", "external_id", "TEXT");
 
   // device_commands — operator reason + tracker-ack timestamp (Codec 12 replies).
   addColumn("device_commands", "reason", "TEXT");
@@ -416,7 +428,22 @@ function migrateExistingDatabase() {
     distance_km REAL,
     status TEXT NOT NULL DEFAULT 'matched' CHECK(status IN ('matched', 'flagged')),
     flag_reason TEXT,
+    provider TEXT,
+    external_id TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );`);
+
+  runIgnoreErrors(`CREATE TABLE IF NOT EXISTS fuel_card_webhook_events (
+    id TEXT PRIMARY KEY,
+    provider TEXT NOT NULL,
+    external_id TEXT,
+    status TEXT NOT NULL DEFAULT 'received' CHECK(status IN ('received', 'processed', 'duplicate', 'failed')),
+    request_id TEXT,
+    raw_payload TEXT NOT NULL,
+    error TEXT,
+    transaction_id TEXT REFERENCES fuel_card_transactions(id),
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    processed_at TEXT
   );`);
 
   runIgnoreErrors(`CREATE TABLE IF NOT EXISTS camera_feeds (
@@ -458,6 +485,10 @@ function migrateExistingDatabase() {
   runIgnoreErrors("CREATE INDEX IF NOT EXISTS idx_fuel_card_txn_card ON fuel_card_transactions(fuel_card_id, transaction_at DESC);");
   runIgnoreErrors("CREATE INDEX IF NOT EXISTS idx_fuel_card_txn_vehicle ON fuel_card_transactions(vehicle_id, transaction_at DESC);");
   runIgnoreErrors("CREATE INDEX IF NOT EXISTS idx_fuel_card_txn_status ON fuel_card_transactions(status, transaction_at DESC);");
+  runIgnoreErrors("CREATE UNIQUE INDEX IF NOT EXISTS idx_fuel_card_txn_external ON fuel_card_transactions(provider, external_id) WHERE external_id IS NOT NULL;");
+  runIgnoreErrors("CREATE INDEX IF NOT EXISTS idx_fuel_card_webhook_events_provider ON fuel_card_webhook_events(provider, created_at DESC);");
+  runIgnoreErrors("CREATE UNIQUE INDEX IF NOT EXISTS idx_fuel_card_webhook_events_external ON fuel_card_webhook_events(provider, external_id) WHERE external_id IS NOT NULL;");
+  runIgnoreErrors("CREATE UNIQUE INDEX IF NOT EXISTS idx_fuel_stations_external ON fuel_stations(provider, external_id) WHERE external_id IS NOT NULL;");
   runIgnoreErrors("CREATE INDEX IF NOT EXISTS idx_camera_feeds_vehicle ON camera_feeds(vehicle_id, is_active);");
   runIgnoreErrors("CREATE INDEX IF NOT EXISTS idx_camera_feeds_depot ON camera_feeds(depot, is_active);");
   runIgnoreErrors("CREATE INDEX IF NOT EXISTS idx_camera_feeds_client ON camera_feeds(client_id, is_active);");

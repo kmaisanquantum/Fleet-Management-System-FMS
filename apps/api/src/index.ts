@@ -42,6 +42,7 @@ import deviceConfigRoutes from "./routes/deviceConfig";
 import reportsRoutes from "./routes/reports";
 import alertSettingsRoutes from "./routes/alertSettings";
 import fuelCardsRoutes from "./routes/fuelCards";
+import fuelCardWebhookRoutes from "./routes/fuelCardWebhooks";
 import camerasRoutes from "./routes/cameras";
 import searchRoutes from "./routes/search";
 import globalRoutes from "./routes/global";
@@ -57,11 +58,16 @@ const app = express();
 app.set("trust proxy", 1);
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors({ origin: process.env.CORS_ORIGIN?.split(",") || "*" }));
-app.use(express.json({ limit: "2mb" }));
 app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
 
 const apiLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 1000, standardHeaders: true, legacyHeaders: false });
 app.use("/api", apiLimiter);
+
+// Raw-body webhook ingest must be mounted before express.json() so the HMAC
+// signature can be verified against the exact bytes the provider signed.
+app.use("/api/v1/fuel-card-webhooks", fuelCardWebhookRoutes);
+
+app.use(express.json({ limit: "2mb" }));
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok", service: "Fleet Management System API", time: new Date().toISOString() });

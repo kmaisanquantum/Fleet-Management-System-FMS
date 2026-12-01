@@ -82,9 +82,9 @@ export default function FuelCards() {
 
   const previousSearchParam = useRef(searchParam);
 
-  async function load(searchOverride?: string) {
+  async function load(searchOverride?: string, options: { silent?: boolean } = {}) {
     const activeSearch = searchOverride ?? search;
-    setLoading(true);
+    if (!options.silent) setLoading(true);
     setError(null);
     try {
       const [cardRes, txnRes, summaryRes, optionRes] = await Promise.all([
@@ -100,7 +100,7 @@ export default function FuelCards() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load fuel cards");
     } finally {
-      setLoading(false);
+      if (!options.silent) setLoading(false);
     }
   }
 
@@ -117,6 +117,14 @@ export default function FuelCards() {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusFilter, txnStatusFilter]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible" && !cardModal && !swipeModal) void load(undefined, { silent: true });
+    }, 15_000);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, statusFilter, txnStatusFilter, cardModal, swipeModal]);
 
   function openNewCard() {
     setEditingCard(null);
@@ -263,6 +271,7 @@ export default function FuelCards() {
           <h1 className="text-2xl font-bold text-ink-100">Fuel Cards</h1>
           <p className="text-sm text-ink-400 mt-1">
             Register cards, log swipes and reconcile every transaction against vehicle GPS and card limits.
+            <span className="text-ink-500"> Auto-refreshes every 15 seconds.</span>
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

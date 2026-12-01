@@ -36,6 +36,10 @@ export interface FuelCardTransactionInput {
   currency?: string;
   gpsLat?: number;
   gpsLon?: number;
+  /** Provider that supplied the transaction (webhook/API integration). */
+  provider?: string;
+  /** Provider transaction id; makes retries idempotent. */
+  externalId?: string;
 }
 
 interface VehicleRow {
@@ -173,6 +177,12 @@ function findDuplicate(cardNumber: string, transactionAt: string, liters: number
     .get(cardNumber, transactionAt, liters, amount) as { id: string } | undefined;
 }
 
+function findDuplicateByExternal(provider: string, externalId: string): { id: string } | undefined {
+  return db
+    .prepare("SELECT id FROM fuel_card_transactions WHERE provider = ? AND external_id = ? LIMIT 1")
+    .get(provider, externalId) as { id: string } | undefined;
+}
+
 /**
  * Records a card transaction and reconciles it against the card assignment,
  * limits and the vehicle's nearest GPS fix. Anomalies create deduplicated
@@ -190,7 +200,11 @@ export function createFuelCardTransaction(input: FuelCardTransactionInput): Fuel
   const amount = input.amount == null ? null : Number(input.amount);
   if (amount != null && (!Number.isFinite(amount) || amount < 0)) throw new ApiError(400, "amount must be a positive number");
 
-  const duplicate = findDuplicate(cardNumber, transactionAt, liters, amount);
+  const provider = input.provider?.trim() || null;
+  const externalId = input.externalId?.trim() || null;
+  const duplicate = externalId && provider
+    ? findDuplicateByExternal(provider, externalId)
+    : findDuplicate(cardNumber, transactionAt, liters, amount);
   if (duplicate) {
     return {
       transaction: db.prepare("SELECT * FROM fuel_card_transactions WHERE id = ?").get(duplicate.id) as Record<string, unknown>,
@@ -301,8 +315,8 @@ export function createFuelCardTransaction(input: FuelCardTransactionInput): Fuel
     `INSERT INTO fuel_card_transactions (
        id, fuel_card_id, card_number, vehicle_id, imei, transaction_at, station_name,
        station_lat, station_lon, liters, amount, currency, gps_lat, gps_lon, distance_km,
-       status, flag_reason
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+       status, flag_reason, provider, external_id
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     id,
     card?.id ?? null,
@@ -320,7 +334,9 @@ export function createFuelCardTransaction(input: FuelCardTransactionInput): Fuel
     gpsLon,
     distanceKm,
     status,
-    reasons.length > 0 ? reasons.map((reason) => reason.message).join(" ") : null
+    reasons.length > 0 ? reasons.map((reason) => reason.message).join(" ") : null,
+    provider,
+    externalId
   );
 
   let alertsCreated = 0;

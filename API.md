@@ -81,6 +81,78 @@ Command statuses: `queued` → `sent` → `acknowledged` (the VPS reports the tr
 | GET | `/cards` | List fuel cards with assigned vehicles and drivers |
 | GET | `/stations` | List fuel stations & depots with GPS coordinates |
 
+## Fuel Card Webhooks — `/api/v1/fuel-card-webhooks`
+
+Provider-agnostic ingest for fuel-station/card-provider transactions. The endpoint is public-facing but requires a shared secret; it does not use JWT auth. It is mounted before the JSON body parser so HMAC signatures can be verified against the raw request body.
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/:provider` | Ingest one transaction or a batch. `provider` is a short slug such as `puma`, `total`, or `station-pos`. |
+
+**Authentication.** Send either:
+
+- `X-FMS-Signature: sha256=<hex HMAC-SHA256 of the raw body>`, or
+- `Authorization: Bearer <secret>`, or
+- `X-FMS-Token: <secret>`.
+
+Configure `FUEL_CARD_WEBHOOK_SECRET` for all providers, or a per-provider override `FUEL_CARD_WEBHOOK_SECRET_<PROVIDER>` (provider uppercased, non-alphanumerics replaced with `_`, e.g. `FUEL_CARD_WEBHOOK_SECRET_STATION_POS`). If no secret is configured the endpoint returns `503`.
+
+**Accepted payload.** A single object, an array, or an object containing `transactions`, `events`, `items`, `records`, or `data` (including `data.transactions`). Common provider field aliases are accepted:
+
+| Field | Aliases |
+|---|---|
+| Card | `card_number`, `card_no`, `card`, `pan`, `card_ref`, `card_id`, `fuel_card_id` |
+| Provider transaction id | `transaction_id`, `external_id`, `provider_transaction_id`, `reference`, `receipt_ref`, `invoice_number`, `id` |
+| Station | `station_code`, `site_code`, `station_id`, `site_id`, `station_ref`, `station_name`, `site_name`, `station`, `site` |
+| Time | `transaction_at`, `datetime`, `date_time`, `timestamp`, `date` + `transaction_time`/`time` |
+| Litres | `liters`, `litres`, `quantity`, `volume`, `qty` |
+| Amount | `amount`, `total_amount`, `total`, `cost`, `value` |
+| Vehicle | `vehicle_id`, `vehicle_number`, `registration_number`, `vehicle`, `registration`, `vehicle_ref` |
+| GPS | `gps_lat`/`gps_lon`, `vehicle_lat`/`vehicle_lon`, `telemetry_lat`/`telemetry_lon` |
+| Station GPS | `station_lat`/`station_lon`, `site_lat`/`site_lon`, `station_latitude`/`station_longitude` |
+
+Station codes are matched against `fuel_stations.code` (then `id` and `external_id`). If no station record matches, the payload’s station name/coordinates are still stored.
+
+**Idempotency.** If the provider supplies a transaction id, it is stored as `(provider, external_id)` and retries return `duplicate` without creating a second transaction. If no id is supplied, a stable fingerprint of the transaction is used. Raw events are stored in `fuel_card_webhook_events`; reconciled rows go through the normal fuel-card service, so limits, card status, tank capacity and GPS-distance checks still apply and anomalies raise fleet alerts.
+
+**Example request**
+
+```bash
+BODY='{"transaction_id":"POS-20261201-0001","card_number":"FC-1001","station_code":"STN-POM-02","transaction_at":"2026-12-01T14:15:00+10:00","liters":42.5,"amount":215.00,"currency":"PGK","vehicle_number":"V-101"}'
+SIGNATURE=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac "$FUEL_CARD_WEBHOOK_SECRET" | sed 's/^.* //')
+
+curl -X POST "https://fleet.example.com/api/v1/fuel-card-webhooks/puma" \
+  -H "Content-Type: application/json" \
+  -H "X-FMS-Signature: sha256=$SIGNATURE" \
+  -H "X-Request-Id: POS-20261201-0001" \
+  --data-binary "$BODY"
+```
+
+**Response**
+
+```json
+{
+  "data": {
+    "provider": "puma",
+    "request_id": "POS-20261201-0001",
+    "received": 1,
+    "processed": 1,
+    "duplicates": 0,
+    "failed": 0,
+    "results": [
+      {
+        "index": 0,
+        "external_id": "POS-20261201-0001",
+        "status": "processed",
+        "transaction_id": "…"
+      }
+    ]
+  }
+}
+```
+
+A batch returns one result per item. `status` is `processed`, `duplicate`, or `failed`; `failed` items include an `error`. The response header `X-FMS-Request-Id` echoes the supplied request id (or a generated one). Invalid JSON, missing transactions, bad signatures, or an unconfigured secret return `400`, `401`, or `503` respectively.
+
 ## Fleet Overview & Utilisation — `/api/v1/fleet`
 
 | Method | Path | Notes |

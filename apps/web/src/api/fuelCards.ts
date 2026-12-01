@@ -43,6 +43,7 @@ export interface FuelCardTransaction {
   status: "matched" | "flagged";
   flag_reason: string | null;
   provider?: string | null;
+  external_id?: string | null;
   vehicle_number?: string | null;
   registration_number?: string | null;
 }
