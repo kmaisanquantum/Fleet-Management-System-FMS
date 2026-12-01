@@ -1,6 +1,8 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
+import { TablePagination, TableToolbar } from "../components/TableControls";
+import { useTableQuery } from "../hooks/useTableQuery";
 import { Driver, Vehicle, VehicleTrip } from "../types";
 
 export default function VehicleTrips() {
@@ -10,6 +12,7 @@ export default function VehicleTrips() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
+  const { search, setSearch, page, pageSize, totalPages, filtered, pageItems, setPage } = useTableQuery(trips);
 
   const [vehicleId, setVehicleId] = useState("");
   const [driverId, setDriverId] = useState("");
@@ -85,6 +88,14 @@ export default function VehicleTrips() {
         <button className="btn-primary" onClick={() => setShowModal(true)}>+ Log Trip</button>
       </div>
 
+      <TableToolbar
+        search={search}
+        onSearchChange={setSearch}
+        placeholder="Search trips by vehicle, driver, route or purpose…"
+        label="Search trips"
+        total={filtered.length}
+        noun="trip"
+      />
       <div className="panel overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="bg-base-900 border-b border-base-700 text-ink-400 uppercase text-xs">
@@ -101,7 +112,7 @@ export default function VehicleTrips() {
             </tr>
           </thead>
           <tbody className="divide-y divide-base-800 text-ink-200">
-            {Array.isArray(trips) && trips.map((t) => (
+            {pageItems.map((t) => (
               <tr key={t.id} className="hover:bg-base-800/50">
                 <td className="px-4 py-3">{t.date}</td>
                 <td className="px-4 py-3 font-semibold">
@@ -134,12 +145,22 @@ export default function VehicleTrips() {
                 </td>
               </tr>
             ))}
-            {(!Array.isArray(trips) || trips.length === 0) && (
-              <tr><td colSpan={9} className="px-4 py-6 text-center text-ink-500">No vehicle trips logged.</td></tr>
+            {filtered.length === 0 && (
+              <tr><td colSpan={9} className="px-4 py-6 text-center text-ink-500">
+                {trips.length === 0 ? "No vehicle trips logged." : "No records match your search."}
+              </td></tr>
             )}
           </tbody>
         </table>
       </div>
+
+      <TablePagination
+        page={page}
+        totalPages={totalPages}
+        totalItems={filtered.length}
+        pageSize={pageSize}
+        onPageChange={setPage}
+      />
 
       {showModal && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">

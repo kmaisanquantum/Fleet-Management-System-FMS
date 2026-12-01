@@ -1,6 +1,8 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
+import { TablePagination, TableToolbar } from "../components/TableControls";
+import { useTableQuery } from "../hooks/useTableQuery";
 import { Driver, Vehicle } from "../types";
 
 export default function Drivers() {
@@ -10,6 +12,7 @@ export default function Drivers() {
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
+  const { search, setSearch, page, pageSize, totalPages, filtered, pageItems, setPage } = useTableQuery(drivers);
 
   const [employeeNumber, setEmployeeNumber] = useState("");
   const [name, setName] = useState("");
@@ -139,6 +142,14 @@ export default function Drivers() {
         <button className="btn-primary" onClick={handleOpenCreate}>+ Add Driver</button>
       </div>
 
+      <TableToolbar
+        search={search}
+        onSearchChange={setSearch}
+        placeholder="Search drivers, employee number, department or licence…"
+        label="Search drivers"
+        total={filtered.length}
+        noun="driver"
+      />
       <div className="panel overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="bg-base-900 border-b border-base-700 text-ink-400 uppercase text-xs">
@@ -155,7 +166,7 @@ export default function Drivers() {
             </tr>
           </thead>
           <tbody className="divide-y divide-base-800 text-ink-200">
-            {Array.isArray(drivers) && drivers.map((d) => (
+            {pageItems.map((d) => (
               <tr key={d.id} className="hover:bg-base-800/50">
                 <td className="px-4 py-3 font-semibold">
                   <Link to={`/drivers/${d.id}`} className="text-brand hover:text-brand-strong">
@@ -196,12 +207,22 @@ export default function Drivers() {
                 </td>
               </tr>
             ))}
-            {(!Array.isArray(drivers) || drivers.length === 0) && (
-              <tr><td colSpan={9} className="px-4 py-6 text-center text-ink-500">No drivers registered yet.</td></tr>
+            {filtered.length === 0 && (
+              <tr><td colSpan={9} className="px-4 py-6 text-center text-ink-500">
+                {drivers.length === 0 ? "No drivers registered yet." : "No drivers match your search."}
+              </td></tr>
             )}
           </tbody>
         </table>
       </div>
+
+      <TablePagination
+        page={page}
+        totalPages={totalPages}
+        totalItems={filtered.length}
+        pageSize={pageSize}
+        onPageChange={setPage}
+      />
 
       {showModal && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">

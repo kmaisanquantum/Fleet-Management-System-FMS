@@ -1,6 +1,8 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
+import { TablePagination, TableToolbar } from "../components/TableControls";
+import { useTableQuery } from "../hooks/useTableQuery";
 import { Vehicle, VehicleInspection } from "../types";
 
 export default function VehicleInspections() {
@@ -9,6 +11,7 @@ export default function VehicleInspections() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
+  const { search, setSearch, page, pageSize, totalPages, filtered, pageItems, setPage } = useTableQuery(inspections);
 
   const [vehicleId, setVehicleId] = useState("");
   const [inspectorName, setInspectorName] = useState("");
@@ -76,6 +79,14 @@ export default function VehicleInspections() {
         <button className="btn-primary" onClick={() => setShowModal(true)}>+ New Inspection</button>
       </div>
 
+      <TableToolbar
+        search={search}
+        onSearchChange={setSearch}
+        placeholder="Search inspections by vehicle, inspector, result or notes…"
+        label="Search inspections"
+        total={filtered.length}
+        noun="inspection"
+      />
       <div className="panel overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="bg-base-900 border-b border-base-700 text-ink-400 uppercase text-xs">
@@ -88,7 +99,7 @@ export default function VehicleInspections() {
             </tr>
           </thead>
           <tbody className="divide-y divide-base-800 text-ink-200">
-            {Array.isArray(inspections) && inspections.map((i) => (
+            {pageItems.map((i) => (
               <tr key={i.id} className="hover:bg-base-800/50">
                 <td className="px-4 py-3">{i.inspection_date}</td>
                 <td className="px-4 py-3 font-semibold">
@@ -109,12 +120,22 @@ export default function VehicleInspections() {
                 <td className="px-4 py-3 text-ink-400">{i.notes || "—"}</td>
               </tr>
             ))}
-            {(!Array.isArray(inspections) || inspections.length === 0) && (
-              <tr><td colSpan={5} className="px-4 py-6 text-center text-ink-500">No vehicle inspections recorded.</td></tr>
+            {filtered.length === 0 && (
+              <tr><td colSpan={5} className="px-4 py-6 text-center text-ink-500">
+                {inspections.length === 0 ? "No vehicle inspections recorded." : "No records match your search."}
+              </td></tr>
             )}
           </tbody>
         </table>
       </div>
+
+      <TablePagination
+        page={page}
+        totalPages={totalPages}
+        totalItems={filtered.length}
+        pageSize={pageSize}
+        onPageChange={setPage}
+      />
 
       {showModal && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">

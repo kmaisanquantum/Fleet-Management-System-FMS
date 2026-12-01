@@ -6,6 +6,7 @@ import { telemetryApi } from "../api/telemetry";
 import { useAuth } from "../context/AuthContext";
 import { usePreferences } from "../context/PreferencesContext";
 import { useToast } from "../context/ToastContext";
+import { useFocusTrap } from "../hooks/useFocusTrap";
 import { visibleNavGroups } from "../navigation";
 
 interface Row {
@@ -91,6 +92,7 @@ export default function GlobalSearch() {
   const [force, setForce] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const requestSeq = useRef(0);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const reasonRef = useRef<HTMLInputElement>(null);
@@ -219,6 +221,12 @@ export default function GlobalSearch() {
     setActiveIndex(0);
     window.setTimeout(() => triggerRef.current?.focus(), 0);
   }, []);
+
+  useFocusTrap(open, dialogRef, {
+    initialFocusRef: inputRef,
+    returnFocusRef: triggerRef,
+    onEscape: close,
+  });
 
   const openIgnition = useCallback((target: IgnitionTarget) => {
     setReason("");
@@ -508,6 +516,10 @@ export default function GlobalSearch() {
   }, [term]);
 
   useEffect(() => {
+    setActiveIndex((index) => Math.min(index, Math.max(flatRows.length - 1, 0)));
+  }, [flatRows.length]);
+
+  useEffect(() => {
     if (!open) return;
     document.getElementById(`global-search-row-${activeIndex}`)?.scrollIntoView({ block: "nearest" });
   }, [activeIndex, open]);
@@ -524,15 +536,18 @@ export default function GlobalSearch() {
   }
 
   function handleKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      close();
-    } else if (event.key === "ArrowDown") {
+    if (event.key === "ArrowDown") {
       event.preventDefault();
       setActiveIndex((index) => Math.min(index + 1, Math.max(flatRows.length - 1, 0)));
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       setActiveIndex((index) => Math.max(index - 1, 0));
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      setActiveIndex(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      setActiveIndex(Math.max(flatRows.length - 1, 0));
     } else if (event.key === "Enter") {
       event.preventDefault();
       const row = flatRows[activeIndex];
@@ -593,6 +608,8 @@ export default function GlobalSearch() {
           onMouseDown={close}
         >
           <div
+            ref={dialogRef}
+            tabIndex={-1}
             className="w-full max-w-2xl overflow-hidden rounded-xl border border-base-700 bg-base-900 shadow-2xl"
             role="dialog"
             aria-modal="true"
@@ -608,10 +625,32 @@ export default function GlobalSearch() {
                 onKeyDown={handleKeyDown}
                 placeholder={isClientPortal ? "Search your fleet…" : "Search or run a command…"}
                 aria-label={isClientPortal ? "Search your fleet" : "Search or run a command"}
-                className="flex-1 bg-transparent text-sm text-ink-100 outline-none placeholder:text-ink-500"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded={open}
+                aria-controls="global-search-results"
+                aria-activedescendant={flatRows.length > 0 ? `global-search-row-${activeIndex}` : undefined}
+                className="flex-1 rounded-sm bg-transparent text-sm text-ink-100 outline-none placeholder:text-ink-500 focus-visible:ring-2 focus-visible:ring-brand"
               />
               {loading && (
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-base-600 border-t-amber-400" />
+                <span
+                  className="h-4 w-4 animate-spin rounded-full border-2 border-base-600 border-t-amber-400"
+                  role="status"
+                  aria-label="Searching"
+                />
+              )}
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery("");
+                    inputRef.current?.focus();
+                  }}
+                  className="rounded px-1.5 py-0.5 text-sm text-ink-500 hover:text-ink-100"
+                  aria-label="Clear search"
+                >
+                  ×
+                </button>
               )}
               <button
                 type="button"
@@ -622,7 +661,23 @@ export default function GlobalSearch() {
               </button>
             </div>
 
-            <div className="max-h-[60vh] overflow-y-auto py-2">
+            <span className="sr-only" role="status" aria-live="polite">
+              {loading ? "Searching" : `${flatRows.length} result${flatRows.length === 1 ? "" : "s"}`}
+            </span>
+
+            {error && sections.length > 0 && (
+              <div role="alert" className="border-b border-signal-red/30 bg-signal-red/10 px-4 py-2 text-xs text-signal-red">
+                {error}
+              </div>
+            )}
+
+            <div
+              id="global-search-results"
+              role="listbox"
+              aria-label="Search results"
+              aria-busy={loading}
+              className="max-h-[60vh] overflow-y-auto py-2"
+            >
               {sections.length === 0 ? (
                 <div className="px-4 py-8 text-center text-xs text-ink-500">
                   {loading
@@ -637,21 +692,23 @@ export default function GlobalSearch() {
                 </div>
               ) : (
                 sections.map((section) => (
-                  <div key={section.label} className="mb-2">
-                    <div className="px-4 py-1 text-[11px] font-semibold uppercase tracking-widest text-ink-500">
+                  <div key={section.label} role="group" aria-label={section.label} className="mb-2">
+                    <div aria-hidden="true" className="px-4 py-1 text-[11px] font-semibold uppercase tracking-widest text-ink-500">
                       {section.label}
                     </div>
                     {section.rows.map((row) => {
                       const index = indexByKey.get(row.key) ?? 0;
                       const active = index === activeIndex;
                       return (
-                        <button
+                        <div
                           key={row.key}
                           id={`global-search-row-${index}`}
-                          type="button"
+                          role="option"
+                          aria-selected={active}
+                          tabIndex={-1}
                           onMouseEnter={() => setActiveIndex(index)}
                           onClick={() => go(row)}
-                          className={`flex w-full items-start gap-3 px-4 py-2 text-left transition-colors ${
+                          className={`flex w-full cursor-pointer items-start gap-3 px-4 py-2 text-left transition-colors ${
                             active ? "bg-base-800" : "hover:bg-base-800/60"
                           }`}
                         >
@@ -674,7 +731,7 @@ export default function GlobalSearch() {
                           <span className="mt-0.5 hidden shrink-0 text-[11px] uppercase tracking-wide text-ink-500 sm:block">
                             {row.run ? "Action" : row.group}
                           </span>
-                        </button>
+                        </div>
                       );
                     })}
                   </div>

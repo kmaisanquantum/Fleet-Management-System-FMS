@@ -1,6 +1,8 @@
-import { useState } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useFocusTrap } from "../hooks/useFocusTrap";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import { visibleNavGroups } from "../navigation";
 import Breadcrumbs from "./Breadcrumbs";
 import GlobalSearch from "./GlobalSearch";
@@ -13,11 +15,36 @@ import ScopeSelector from "./ScopeSelector";
 export default function AppShell() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [navOpen, setNavOpen] = useState(false);
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
+  const mainRef = useRef<HTMLElement>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   const isClientPortal = user?.role === "client_user";
   const homePath = isClientPortal ? "/telemetry" : "/fleet";
   const groups = visibleNavGroups(user?.role);
+  const closeNav = useCallback(() => setNavOpen(false), []);
+
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0, left: 0 });
+    window.scrollTo({ top: 0, left: 0 });
+  }, [pathname]);
+
+  useEffect(() => {
+    const sidebar = sidebarRef.current;
+    if (!sidebar) return;
+    if (!isDesktop && !navOpen) sidebar.setAttribute("inert", "");
+    else sidebar.removeAttribute("inert");
+  }, [isDesktop, navOpen]);
+
+  useFocusTrap(!isDesktop && navOpen, sidebarRef, {
+    initialFocusRef: closeButtonRef,
+    returnFocusRef: menuButtonRef,
+    onEscape: closeNav,
+  });
 
   return (
     <div className="min-h-screen flex flex-col lg:h-screen lg:flex-row lg:overflow-hidden bg-base-950">
@@ -40,10 +67,13 @@ export default function AppShell() {
           </div>
         </Link>
         <button
+          ref={menuButtonRef}
           type="button"
-          onClick={() => setNavOpen(!navOpen)}
+          onClick={() => setNavOpen((open) => !open)}
           className="p-2 text-ink-300 hover:text-ink-100 hover:bg-base-800 rounded-md transition-colors"
-          aria-label="Toggle navigation menu"
+          aria-label={navOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={navOpen}
+          aria-controls="primary-navigation"
         >
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             {navOpen ? (
@@ -59,12 +89,19 @@ export default function AppShell() {
       {navOpen && (
         <div
           className="fixed inset-0 z-30 bg-black/50 lg:hidden"
-          onClick={() => setNavOpen(false)}
+          onClick={closeNav}
         />
       )}
 
       {/* Navigation Sidebar Drawer */}
       <aside
+        id="primary-navigation"
+        ref={sidebarRef}
+        tabIndex={-1}
+        role={isDesktop ? undefined : "dialog"}
+        aria-modal={isDesktop ? undefined : true}
+        aria-label="Primary navigation"
+        aria-hidden={!isDesktop && !navOpen ? true : undefined}
         className={`fixed inset-y-0 left-0 z-40 w-64 shrink-0 border-r border-base-700 bg-base-900 flex flex-col transform transition-transform duration-200 ease-in-out lg:static lg:h-full lg:translate-x-0 ${
           navOpen ? "translate-x-0" : "-translate-x-full"
         }`}
@@ -72,7 +109,7 @@ export default function AppShell() {
         <div className="px-5 py-5 border-b border-base-700 flex items-center justify-between">
           <Link
             to={homePath}
-            onClick={() => setNavOpen(false)}
+            onClick={closeNav}
             className="block transition-opacity hover:opacity-90"
             aria-label="Go to dashboard"
           >
@@ -81,8 +118,9 @@ export default function AppShell() {
             <div className="text-[11px] uppercase tracking-widest text-ink-500 mt-1">Intelligence Platform</div>
           </Link>
           <button
+            ref={closeButtonRef}
             type="button"
-            onClick={() => setNavOpen(false)}
+            onClick={closeNav}
             className="lg:hidden text-ink-400 hover:text-ink-100 p-1"
             aria-label="Close navigation menu"
           >
@@ -91,7 +129,7 @@ export default function AppShell() {
             </svg>
           </button>
         </div>
-        <nav className="flex-1 min-h-0 overflow-y-auto py-3">
+        <nav aria-label="Sections" className="flex-1 min-h-0 overflow-y-auto py-3">
           {groups.map((group) => (
             <div key={group.title} className="mb-4">
               <div className="px-5 mb-1 text-[11px] uppercase tracking-widest text-ink-500 font-medium">{group.title}</div>
@@ -99,7 +137,7 @@ export default function AppShell() {
                 <NavLink
                   key={item.to}
                   to={item.to}
-                  onClick={() => setNavOpen(false)}
+                  onClick={closeNav}
                   className={({ isActive }) =>
                     `flex items-center px-5 py-2 text-sm border-l-2 transition-colors ${
                       isActive
@@ -120,7 +158,7 @@ export default function AppShell() {
           <button
             className="btn-ghost text-xs w-full justify-start px-0"
             onClick={() => {
-              setNavOpen(false);
+              closeNav();
               logout();
               navigate("/login");
             }}
@@ -131,7 +169,7 @@ export default function AppShell() {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 min-w-0 overflow-y-auto">
+      <main ref={mainRef} className="flex-1 min-w-0 overflow-y-auto">
         <div className="sticky top-0 z-20 border-b border-base-700 bg-base-950/95 backdrop-blur">
           <div className="max-w-[1400px] mx-auto px-4 lg:px-8 py-3 flex items-center gap-3">
             <Breadcrumbs role={user?.role} />
@@ -149,7 +187,7 @@ export default function AppShell() {
             </div>
           </div>
         </div>
-        <div id="main-content" className="max-w-[1400px] mx-auto p-4 lg:p-8">
+        <div id="main-content" tabIndex={-1} className="max-w-[1400px] mx-auto p-4 outline-none lg:p-8">
           <Outlet />
         </div>
       </main>
