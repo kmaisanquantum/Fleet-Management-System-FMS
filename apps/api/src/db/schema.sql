@@ -389,7 +389,24 @@ CREATE TABLE IF NOT EXISTS fuel_card_transactions (
   distance_km REAL,
   status TEXT NOT NULL DEFAULT 'matched' CHECK(status IN ('matched', 'flagged')),
   flag_reason TEXT,
+  -- Provider-neutral provenance for webhook/API ingests. `external_id` is the
+  -- provider transaction id used for idempotent retries.
+  provider TEXT,
+  external_id TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS fuel_card_webhook_events (
+  id TEXT PRIMARY KEY,
+  provider TEXT NOT NULL,
+  external_id TEXT,
+  status TEXT NOT NULL DEFAULT 'received' CHECK(status IN ('received', 'processed', 'duplicate', 'failed')),
+  request_id TEXT,
+  raw_payload TEXT NOT NULL,
+  error TEXT,
+  transaction_id TEXT REFERENCES fuel_card_transactions(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  processed_at TEXT
 );
 
 CREATE TABLE IF NOT EXISTS camera_feeds (
@@ -421,6 +438,9 @@ CREATE TABLE IF NOT EXISTS fuel_stations (
   lon REAL NOT NULL,
   address TEXT,
   status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'inactive')),
+  -- Optional mapping to an external station/card-provider site.
+  provider TEXT,
+  external_id TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -779,6 +799,17 @@ CREATE INDEX IF NOT EXISTS idx_email_deliveries_kind ON email_deliveries(kind, r
 CREATE INDEX IF NOT EXISTS idx_fuel_card_txn_card ON fuel_card_transactions(fuel_card_id, transaction_at DESC);
 CREATE INDEX IF NOT EXISTS idx_fuel_card_txn_vehicle ON fuel_card_transactions(vehicle_id, transaction_at DESC);
 CREATE INDEX IF NOT EXISTS idx_fuel_card_txn_status ON fuel_card_transactions(status, transaction_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_fuel_card_txn_external
+  ON fuel_card_transactions(provider, external_id)
+  WHERE external_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fuel_card_webhook_events_provider
+  ON fuel_card_webhook_events(provider, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_fuel_card_webhook_events_external
+  ON fuel_card_webhook_events(provider, external_id)
+  WHERE external_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_fuel_stations_external
+  ON fuel_stations(provider, external_id)
+  WHERE external_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_camera_feeds_vehicle ON camera_feeds(vehicle_id, is_active);
 CREATE INDEX IF NOT EXISTS idx_camera_feeds_depot ON camera_feeds(depot, is_active);
 CREATE INDEX IF NOT EXISTS idx_camera_feeds_client ON camera_feeds(client_id, is_active);
