@@ -5,7 +5,7 @@ import { useAuth } from "../context/AuthContext";
 
 const STATUS_STYLES: Record<string, string> = {
   moving: "bg-signal-green/15 text-signal-green",
-  idle: "bg-amber-400/15 text-amber-400",
+  idle: "bg-amber-400/15 text-brand",
   stationary: "bg-base-600 text-ink-300",
   offline: "bg-signal-red/15 text-signal-red",
   under_maintenance: "bg-signal-red/15 text-signal-red",
@@ -110,7 +110,7 @@ export default function TelemetryLive() {
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  {v.online === false && (
+                  {v.online === false && v.computed_status !== "offline" && (
                     <span
                       className="badge bg-signal-red/15 text-signal-red"
                       title={`Last seen ${fmtTs(v.last_seen_at)}`}
@@ -126,27 +126,27 @@ export default function TelemetryLive() {
 
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div>
-                  <div className="text-ink-500 uppercase tracking-wide text-[10px]">Ignition</div>
+                  <div className="text-ink-500 uppercase tracking-wide text-[11px]">Ignition</div>
                   <div className={`font-semibold ${v.ignition === 1 ? "text-signal-green" : "text-ink-300"}`}>
                     {v.ignition === 1 ? "ON" : "OFF"}
                   </div>
                 </div>
                 <div>
-                  <div className="text-ink-500 uppercase tracking-wide text-[10px]">Speed</div>
+                  <div className="text-ink-500 uppercase tracking-wide text-[11px]">Speed</div>
                   <div className="font-data text-ink-100">{fmt(v.speed, " km/h")}</div>
                 </div>
                 <div>
-                  <div className="text-ink-500 uppercase tracking-wide text-[10px]">Satellites</div>
+                  <div className="text-ink-500 uppercase tracking-wide text-[11px]">Satellites</div>
                   <div className="font-data text-ink-100">{fmt(v.sats)}</div>
                 </div>
                 <div>
-                  <div className="text-ink-500 uppercase tracking-wide text-[10px]">Fuel</div>
+                  <div className="text-ink-500 uppercase tracking-wide text-[11px]">Fuel</div>
                   <div className="font-data text-ink-100">
                     {v.fuel_liters != null ? `${v.fuel_liters} L` : v.fuel_level_pct != null ? `${v.fuel_level_pct}%` : "—"}
                   </div>
                 </div>
                 <div className="col-span-2">
-                  <div className="text-ink-500 uppercase tracking-wide text-[10px]">Position</div>
+                  <div className="text-ink-500 uppercase tracking-wide text-[11px]">Position</div>
                   <div className="font-mono text-ink-200">
                     {v.lat != null && v.lon != null ? `${v.lat.toFixed(5)}, ${v.lon.toFixed(5)}` : "No fix"}
                   </div>
@@ -159,7 +159,7 @@ export default function TelemetryLive() {
                   <span className={v.online === false ? "text-signal-red" : ""}>Last seen {fmtTs(v.last_seen_at)}</span>
                 </div>
                 {v.imei ? (
-                  <Link to={`/telemetry/device/${v.imei}`} className="text-amber-400 hover:underline">
+                  <Link to={`/telemetry/device/${v.imei}`} className="text-brand hover:underline">
                     Device panel &rarr;
                   </Link>
                 ) : (

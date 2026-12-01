@@ -68,7 +68,7 @@ export default function DivisionConsumptionPage() {
         </div>
         {topDivision && (
           <div className="ml-auto text-xs text-ink-300">
-            Highest Consumer: <span className="font-semibold text-amber-400">{topDivision.department}</span> (K{topDivision.totalFuelCost.toLocaleString()})
+            Highest Consumer: <span className="font-semibold text-brand">{topDivision.department}</span> (K{topDivision.totalFuelCost.toLocaleString()})
           </div>
         )}
       </div>
@@ -111,12 +111,12 @@ export default function DivisionConsumptionPage() {
                         <tr key={row.department} className={`hover:bg-base-800/50 ${isTop ? "bg-amber-400/5" : ""}`}>
                           <td className="p-3 font-semibold text-ink-100 flex items-center gap-2">
                             {row.department}
-                            {isTop && <span className="text-[10px] bg-amber-400/20 text-amber-400 px-1.5 py-0.5 rounded font-normal">Top Consumer</span>}
+                            {isTop && <span className="text-[11px] bg-amber-400/20 text-brand px-1.5 py-0.5 rounded font-normal">Top Consumer</span>}
                           </td>
                           <td className="p-3 text-right font-data">{row.vehicleCount}</td>
                           <td className="p-3 text-right font-data font-semibold text-ink-100">{row.refuelCount}</td>
                           <td className="p-3 text-right font-data">{row.totalLitres.toLocaleString()} L</td>
-                          <td className="p-3 text-right font-data text-amber-400 font-semibold">K{row.totalFuelCost.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+                          <td className="p-3 text-right font-data text-brand font-semibold">K{row.totalFuelCost.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
                           <td className="p-3 text-right font-data text-ink-100 font-semibold">{row.totalKm.toLocaleString()} km</td>
                           <td className="p-3 text-right font-data">{avgRefuels}</td>
                           <td className="p-3 text-right font-data">{kmPerVehicle} km</td>
@@ -153,7 +153,7 @@ export default function DivisionConsumptionPage() {
                       <tr key={`${d.department}-${d.date}-${idx}`} className="hover:bg-base-800/50">
                         <td className="p-3 font-data text-ink-400">{d.date}</td>
                         <td className="p-3 font-medium text-ink-100">{d.department}</td>
-                        <td className="p-3 text-right font-data text-amber-400 font-semibold">{d.totalKm.toLocaleString()} km</td>
+                        <td className="p-3 text-right font-data text-brand font-semibold">{d.totalKm.toLocaleString()} km</td>
                       </tr>
                     ))
                   )}

@@ -98,16 +98,16 @@ export default function DriverIntelligence() {
             <div key={driver.id} id={`driver-${driver.id}`} className="bg-base-900 border border-base-700 rounded-xl p-5 space-y-4">
               <div className="flex items-start justify-between">
                 <div>
-                  <div className="text-xs text-amber-400 font-mono font-semibold">{driver.employeeNumber}</div>
+                  <div className="text-xs text-brand font-mono font-semibold">{driver.employeeNumber}</div>
                   <h3 className="text-lg font-bold text-ink-100">
-                    <Link to={`/drivers/${driver.id}`} className="hover:text-amber-300">
+                    <Link to={`/drivers/${driver.id}`} className="hover:text-brand-strong">
                       {driver.name}
                     </Link>
                   </h3>
                   <div className="text-xs text-ink-400">
                     {driver.department} |{" "}
                     {driver.assignedVehicleId ? (
-                      <Link to={`/vehicles/${driver.assignedVehicleId}`} className="text-amber-400 hover:text-amber-300">
+                      <Link to={`/vehicles/${driver.assignedVehicleId}`} className="text-brand hover:text-brand-strong">
                         {driver.assignedVehicleNumber}
                       </Link>
                     ) : (
@@ -117,11 +117,11 @@ export default function DriverIntelligence() {
                 </div>
                 <div className="text-right">
                   <div className={`text-2xl font-bold ${
-                    driver.metrics.safetyScore >= 80 ? "text-emerald-400" : driver.metrics.safetyScore >= 60 ? "text-amber-400" : "text-red-400"
+                    driver.metrics.safetyScore >= 80 ? "text-emerald-400" : driver.metrics.safetyScore >= 60 ? "text-brand" : "text-red-400"
                   }`}>
                     {driver.metrics.safetyScore}
                   </div>
-                  <div className="text-[10px] uppercase tracking-wider text-ink-500">Safety Score</div>
+                  <div className="text-[11px] uppercase tracking-wider text-ink-500">Safety Score</div>
                 </div>
               </div>
 
@@ -133,11 +133,11 @@ export default function DriverIntelligence() {
                 </div>
                 <div>
                   <div className="text-ink-400 font-semibold">Harsh Brake</div>
-                  <div className="text-sm font-bold text-amber-400 mt-0.5">{driver.metrics.harshBrakingCount}</div>
+                  <div className="text-sm font-bold text-brand mt-0.5">{driver.metrics.harshBrakingCount}</div>
                 </div>
                 <div>
                   <div className="text-ink-400 font-semibold">Harsh Accel</div>
-                  <div className="text-sm font-bold text-amber-400 mt-0.5">{driver.metrics.harshAccelCount}</div>
+                  <div className="text-sm font-bold text-brand mt-0.5">{driver.metrics.harshAccelCount}</div>
                 </div>
                 <div>
                   <div className="text-ink-400 font-semibold">Idling</div>

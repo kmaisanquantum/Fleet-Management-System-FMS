@@ -72,7 +72,7 @@ export default function Utilisation() {
 
         <div className="bg-base-900 border border-base-700 rounded-xl p-4">
           <div className="text-xs font-semibold text-ink-500 uppercase">Total Distance</div>
-          <div className="text-2xl font-bold text-amber-400 mt-1">{summary.totalDistanceKm.toLocaleString()} <span className="text-xs font-normal text-ink-400">km</span></div>
+          <div className="text-2xl font-bold text-brand mt-1">{summary.totalDistanceKm.toLocaleString()} <span className="text-xs font-normal text-ink-400">km</span></div>
         </div>
 
         <div className="bg-base-900 border border-base-700 rounded-xl p-4">
@@ -98,7 +98,7 @@ export default function Utilisation() {
               <div key={d.department} className="space-y-1">
                 <div className="flex justify-between text-xs text-ink-200">
                   <span className="font-medium">{d.department}</span>
-                  <span className="font-mono text-amber-400">{d.distanceKm} km ({d.tripsCount} trips)</span>
+                  <span className="font-mono text-brand">{d.distanceKm} km ({d.tripsCount} trips)</span>
                 </div>
                 <div className="w-full bg-base-950 h-2 rounded-full overflow-hidden">
                   <div
@@ -161,7 +161,7 @@ export default function Utilisation() {
                 <td className="px-4 py-3 whitespace-nowrap">{v.vehicleType}</td>
                 <td className="px-4 py-3 whitespace-nowrap font-mono">{v.currentOdometer?.toLocaleString()} km</td>
                 <td className="px-4 py-3 whitespace-nowrap font-mono">{v.tripsCount}</td>
-                <td className="px-4 py-3 whitespace-nowrap font-mono font-bold text-amber-400">{v.distanceKm} km</td>
+                <td className="px-4 py-3 whitespace-nowrap font-mono font-bold text-brand">{v.distanceKm} km</td>
               </tr>
             ))}
           </tbody>

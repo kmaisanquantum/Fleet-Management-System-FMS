@@ -321,7 +321,7 @@ export default function Vehicles() {
               Apply to {selectedImeis.length} device{selectedImeis.length === 1 ? "" : "s"}
             </button>
           </div>
-          {bulkNotice && <div className="text-xs text-amber-300">{bulkNotice}</div>}
+          {bulkNotice && <div className="text-xs text-brand">{bulkNotice}</div>}
           {bulkResults.length > 0 && (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
               {bulkResults.map((r) => (
@@ -381,14 +381,14 @@ export default function Vehicles() {
                   />
                 </td>
                 <td className="px-4 py-3 font-semibold">
-                  <Link to={`/vehicles/${v.id}`} className="text-amber-400 hover:text-amber-300">
+                  <Link to={`/vehicles/${v.id}`} className="text-brand hover:text-brand-strong">
                     {v.vehicle_number}
                   </Link>
                 </td>
                 <td className="px-4 py-3 font-mono">{v.registration_number}</td>
                 <td className="px-4 py-3 font-mono text-xs">
                   {imei ? (
-                    <Link to={`/telemetry/device/${encodeURIComponent(imei)}?tab=configuration`} className="text-amber-400 hover:text-amber-300">
+                    <Link to={`/telemetry/device/${encodeURIComponent(imei)}?tab=configuration`} className="text-brand hover:text-brand-strong">
                       {imei}
                     </Link>
                   ) : (
@@ -401,7 +401,7 @@ export default function Vehicles() {
                       {device.online ? "Online" : "Offline"}
                     </span>
                   ) : v.gps_device_model || v.gps_device_type ? (
-                    <span className="text-[10px] text-ink-500">
+                    <span className="text-[11px] text-ink-500">
                       {[v.gps_device_model, v.gps_device_type, v.gps_device_status].filter(Boolean).join(" · ")}
                     </span>
                   ) : (
@@ -414,10 +414,10 @@ export default function Vehicles() {
                 <td className="px-4 py-3">{v.department || "—"}</td>
                 <td className="px-4 py-3">
                   {v.assigned_driver_id ? (
-                    <Link to={`/drivers/${v.assigned_driver_id}`} className="text-amber-400 hover:text-amber-300">
+                    <Link to={`/drivers/${v.assigned_driver_id}`} className="text-brand hover:text-brand-strong">
                       {v.assigned_driver_name}
                       {v.assigned_driver_employee_number ? (
-                        <span className="block text-[10px] text-ink-500">{v.assigned_driver_employee_number}</span>
+                        <span className="block text-[11px] text-ink-500">{v.assigned_driver_employee_number}</span>
                       ) : null}
                     </Link>
                   ) : (
@@ -427,8 +427,8 @@ export default function Vehicles() {
                 <td className="px-4 py-3">{v.location || "—"}</td>
                 <td className="px-4 py-3">
                   <span className={`px-2 py-0.5 text-xs rounded font-medium ${
-                    v.status === "active" ? "bg-emerald-950 text-emerald-400 border border-emerald-800" :
-                    v.status === "under_repair" ? "bg-amber-950 text-amber-400 border border-amber-800" :
+                    v.status === "active" ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/40" :
+                    v.status === "under_repair" ? "bg-amber-400/10 text-brand border border-brand/40" :
                     "bg-base-800 text-ink-400"
                   }`}>
                     {v.status.replace("_", " ")}
@@ -444,7 +444,7 @@ export default function Vehicles() {
                         Configure
                       </Link>
                     )}
-                    <button className="px-2 py-1 text-xs font-medium text-amber-400 hover:text-amber-300 hover:bg-base-800 rounded" onClick={() => handleOpenEdit(v)}>Edit</button>
+                    <button className="px-2 py-1 text-xs font-medium text-brand hover:text-brand-strong hover:bg-base-800 rounded" onClick={() => handleOpenEdit(v)}>Edit</button>
                     <button className="px-2 py-1 text-xs font-medium text-rose-400 hover:text-rose-300 hover:bg-base-800 rounded" onClick={() => handleDelete(v)}>Delete</button>
                   </div>
                 </td>
@@ -506,7 +506,7 @@ export default function Vehicles() {
               <div className="border-t border-base-700 pt-4 space-y-3">
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-ink-300">GPS Tracking</h3>
-                  <p className="text-[10px] text-ink-500 mt-1">
+                  <p className="text-[11px] text-ink-500 mt-1">
                     Bind this vehicle to its tracker. The IMEI must match the identifier used by telemetry ingest.
                     Leave it blank to unassign the current device.
                   </p>
@@ -574,7 +574,7 @@ export default function Vehicles() {
                     </option>
                   ))}
                 </select>
-                <p className="mt-1 text-[10px] text-ink-500">
+                <p className="mt-1 text-[11px] text-ink-500">
                   Assigning a driver creates an active allocation and releases the vehicle&apos;s previous driver.
                 </p>
               </div>

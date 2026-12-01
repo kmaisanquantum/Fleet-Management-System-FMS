@@ -227,7 +227,7 @@ export default function Users() {
                   <td className="px-4 py-3 font-mono text-ink-300 text-xs">{u.email}</td>
                   <td className="px-4 py-3 text-ink-300">
                     <select
-                      className="bg-base-900 border border-base-600 rounded px-2 py-1 text-xs text-ink-200 focus:border-amber-400 outline-none"
+                      className="bg-base-900 border border-base-600 rounded px-2 py-1 text-xs text-ink-200 focus:border-brand outline-none"
                       value={currentRoleId}
                       onChange={(e) => handleRoleChange(u.id, e.target.value)}
                     >
@@ -242,8 +242,8 @@ export default function Users() {
                     <span
                       className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium capitalize border ${
                         u.status === "active"
-                          ? "bg-emerald-950/80 text-emerald-400 border-emerald-800"
-                          : "bg-amber-950/80 text-amber-400 border-amber-800"
+                          ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/40"
+                          : "bg-amber-400/15 text-brand border-brand/40"
                       }`}
                     >
                       {u.status}
@@ -262,8 +262,8 @@ export default function Users() {
                       onClick={() => handleStatusToggle(u)}
                       className={`px-2 py-1 text-xs font-medium rounded border transition-colors ${
                         u.status === "active"
-                          ? "bg-amber-950/60 hover:bg-amber-900/80 text-amber-300 border-amber-800"
-                          : "bg-emerald-950/60 hover:bg-emerald-900/80 text-emerald-300 border-emerald-800"
+                          ? "bg-amber-400/10 hover:bg-amber-400/20 text-brand border-brand/40"
+                          : "bg-emerald-500/15 hover:bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
                       }`}
                     >
                       {u.status === "active" ? "Suspend" : "Activate"}

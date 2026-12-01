@@ -6,7 +6,7 @@ interface Props {
 }
 
 const accentClasses: Record<string, string> = {
-  amber: "text-amber-400",
+  amber: "text-brand",
   green: "text-signal-green",
   red: "text-signal-red",
   default: "text-ink-100",

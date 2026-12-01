@@ -103,13 +103,13 @@ export default function VehicleFuelLogs() {
               <tr key={l.id} className="hover:bg-base-800/50">
                 <td className="px-4 py-3">{l.date}</td>
                 <td className="px-4 py-3 font-semibold">
-                  <Link to={`/vehicles/${l.vehicle_id}`} className="text-amber-400 hover:text-amber-300">
+                  <Link to={`/vehicles/${l.vehicle_id}`} className="text-brand hover:text-brand-strong">
                     {l.vehicle_number}
                   </Link>
                 </td>
                 <td className="px-4 py-3">
                   {l.driver_id ? (
-                    <Link to={`/drivers/${l.driver_id}`} className="text-amber-400 hover:text-amber-300">
+                    <Link to={`/drivers/${l.driver_id}`} className="text-brand hover:text-brand-strong">
                       {l.driver_name}
                     </Link>
                   ) : (
@@ -121,7 +121,7 @@ export default function VehicleFuelLogs() {
                 <td className="px-4 py-3 font-mono">K{l.cost_per_litre.toFixed(2)}</td>
                 <td className="px-4 py-3 font-semibold text-ink-100">K{l.total_cost.toFixed(2)}</td>
                 <td className="px-4 py-3 font-mono">{l.odometer_reading.toLocaleString()} km</td>
-                <td className="px-4 py-3 font-mono text-amber-400">{l.l_per_100km ? `${l.l_per_100km} L` : "—"}</td>
+                <td className="px-4 py-3 font-mono text-brand">{l.l_per_100km ? `${l.l_per_100km} L` : "—"}</td>
               </tr>
             ))}
             {(!Array.isArray(logs) || logs.length === 0) && (

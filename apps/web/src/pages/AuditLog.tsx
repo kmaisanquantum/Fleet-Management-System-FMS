@@ -27,7 +27,7 @@ export default function AuditLog() {
           <tbody>
             {entries.map((e) => (
               <tr key={e.id} className="border-b border-base-700 last:border-0">
-                <td className="px-4 py-3 data-mono text-amber-400 text-xs">{e.action}</td>
+                <td className="px-4 py-3 data-mono text-brand text-xs">{e.action}</td>
                 <td className="px-4 py-3 text-ink-300 text-xs">{e.entity}{e.entity_id ? ` #${e.entity_id.slice(0, 8)}` : ""}</td>
                 <td className="px-4 py-3 text-ink-500 text-xs capitalize">{e.role?.replace(/_/g, " ") || "system"}</td>
                 <td className="px-4 py-3 text-ink-500 text-xs">{e.reason || "—"}</td>

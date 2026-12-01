@@ -187,19 +187,19 @@ export default function FuelIntelligence() {
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="rounded-lg border border-base-700 p-3">
-            <div className="text-[10px] uppercase tracking-wide text-ink-500">Registered cards</div>
+            <div className="text-[11px] uppercase tracking-wide text-ink-500">Registered cards</div>
             <div className="text-xl font-bold text-ink-100 mt-1">{cardSummary?.cards.total ?? 0}</div>
           </div>
           <div className="rounded-lg border border-base-700 p-3">
-            <div className="text-[10px] uppercase tracking-wide text-ink-500">Flagged swipes</div>
+            <div className="text-[11px] uppercase tracking-wide text-ink-500">Flagged swipes</div>
             <div className="text-xl font-bold text-red-400 mt-1">{cardSummary?.transactions.flagged ?? 0}</div>
           </div>
           <div className="rounded-lg border border-base-700 p-3">
-            <div className="text-[10px] uppercase tracking-wide text-ink-500">Matched swipes</div>
+            <div className="text-[11px] uppercase tracking-wide text-ink-500">Matched swipes</div>
             <div className="text-xl font-bold text-emerald-400 mt-1">{cardSummary?.transactions.matched ?? 0}</div>
           </div>
           <div className="rounded-lg border border-base-700 p-3">
-            <div className="text-[10px] uppercase tracking-wide text-ink-500">Card spend</div>
+            <div className="text-[11px] uppercase tracking-wide text-ink-500">Card spend</div>
             <div className="text-xl font-bold text-ink-100 mt-1">
               PGK {Number(cardSummary?.transactions.amount ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
@@ -289,7 +289,7 @@ export default function FuelIntelligence() {
                   <td className="px-4 py-3 whitespace-nowrap font-mono">K {t.total_cost}</td>
                   <td className="px-4 py-3 whitespace-nowrap">{t.km_per_l ? `${t.km_per_l} km/L` : "N/A"}</td>
                   <td className="px-4 py-3 whitespace-nowrap">
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                    <span className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase ${
                       t.reconciliation_status === "verified"
                         ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40"
                         : "bg-red-500/20 text-red-400 border border-red-500/40"

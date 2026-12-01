@@ -105,13 +105,13 @@ export default function VehicleTrips() {
               <tr key={t.id} className="hover:bg-base-800/50">
                 <td className="px-4 py-3">{t.date}</td>
                 <td className="px-4 py-3 font-semibold">
-                  <Link to={`/vehicles/${t.vehicle_id}`} className="text-amber-400 hover:text-amber-300">
+                  <Link to={`/vehicles/${t.vehicle_id}`} className="text-brand hover:text-brand-strong">
                     {t.vehicle_number}
                   </Link>
                 </td>
                 <td className="px-4 py-3">
                   {t.driver_id ? (
-                    <Link to={`/drivers/${t.driver_id}`} className="text-amber-400 hover:text-amber-300">
+                    <Link to={`/drivers/${t.driver_id}`} className="text-brand hover:text-brand-strong">
                       {t.driver_name}
                     </Link>
                   ) : (
@@ -125,7 +125,7 @@ export default function VehicleTrips() {
                 <td className="px-4 py-3 font-semibold text-ink-100">{t.total_km} km</td>
                 <td className="px-4 py-3">
                   {t.odometer_anomaly === 1 ? (
-                    <span className="px-2 py-0.5 text-xs rounded font-medium bg-red-950 text-red-400 border border-red-800">
+                    <span className="px-2 py-0.5 text-xs rounded font-medium bg-red-500/15 text-red-400 border border-red-500/40">
                       FLAGGED
                     </span>
                   ) : (

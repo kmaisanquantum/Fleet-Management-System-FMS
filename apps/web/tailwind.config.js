@@ -14,18 +14,49 @@ export default {
         },
         ink: {
           100: "rgb(var(--color-ink-100) / <alpha-value>)",
+          200: "rgb(var(--color-ink-200) / <alpha-value>)",
           300: "rgb(var(--color-ink-300) / <alpha-value>)",
+          400: "rgb(var(--color-ink-400) / <alpha-value>)",
           500: "rgb(var(--color-ink-500) / <alpha-value>)",
+          600: "rgb(var(--color-ink-600) / <alpha-value>)",
+        },
+        brand: {
+          DEFAULT: "rgb(var(--color-brand) / <alpha-value>)",
+          strong: "rgb(var(--color-brand-strong) / <alpha-value>)",
         },
         amber: {
           400: "#F5A623",
           500: "#E0921A",
         },
         signal: {
-          green: "#2DD4A7",
-          yellow: "#F5A623",
-          red: "#EF4B4B",
-          grey: "#5B6B85",
+          green: "rgb(var(--color-signal-green) / <alpha-value>)",
+          yellow: "rgb(var(--color-signal-yellow) / <alpha-value>)",
+          red: "rgb(var(--color-signal-red) / <alpha-value>)",
+          grey: "rgb(var(--color-signal-grey) / <alpha-value>)",
+        },
+        emerald: {
+          300: "rgb(var(--color-emerald-300) / <alpha-value>)",
+          400: "rgb(var(--color-emerald-400) / <alpha-value>)",
+        },
+        red: {
+          300: "rgb(var(--color-red-300) / <alpha-value>)",
+          400: "rgb(var(--color-red-400) / <alpha-value>)",
+        },
+        blue: {
+          400: "rgb(var(--color-blue-400) / <alpha-value>)",
+        },
+        cyan: {
+          400: "rgb(var(--color-cyan-400) / <alpha-value>)",
+        },
+        pink: {
+          400: "rgb(var(--color-pink-400) / <alpha-value>)",
+        },
+        purple: {
+          400: "rgb(var(--color-purple-400) / <alpha-value>)",
+        },
+        sky: {
+          300: "rgb(var(--color-sky-300) / <alpha-value>)",
+          400: "rgb(var(--color-sky-400) / <alpha-value>)",
         },
       },
       fontFamily: {

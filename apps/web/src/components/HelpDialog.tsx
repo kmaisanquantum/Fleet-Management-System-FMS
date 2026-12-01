@@ -60,7 +60,7 @@ export default function HelpDialog() {
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="text-[10px] font-semibold uppercase tracking-widest text-amber-400">Platform help</div>
+            <div className="text-[11px] font-semibold uppercase tracking-widest text-brand">Platform help</div>
             <h2 id="help-title" className="mt-1 text-lg font-semibold text-ink-100">
               Move around the platform
             </h2>
@@ -68,7 +68,7 @@ export default function HelpDialog() {
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="rounded border border-base-600 px-1.5 py-0.5 text-[10px] text-ink-500 hover:text-ink-100"
+            className="rounded border border-base-600 px-1.5 py-0.5 text-[11px] text-ink-500 hover:text-ink-100"
           >
             Esc
           </button>
@@ -85,7 +85,7 @@ export default function HelpDialog() {
           ].map(([keys, description]) => (
             <div key={keys} className="flex items-center justify-between gap-4 border-b border-base-800 py-1.5 last:border-0">
               <span className="text-ink-300">{description}</span>
-              <kbd className="shrink-0 rounded border border-base-600 bg-base-950 px-1.5 py-0.5 font-data text-[10px] text-ink-300">
+              <kbd className="shrink-0 rounded border border-base-600 bg-base-950 px-1.5 py-0.5 font-data text-[11px] text-ink-300">
                 {keys}
               </kbd>
             </div>

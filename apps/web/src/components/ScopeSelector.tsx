@@ -29,7 +29,7 @@ export default function ScopeSelector() {
   if (clients.length === 1) {
     return (
       <span
-        className="hidden max-w-[14rem] truncate rounded border border-base-700 bg-base-900 px-2 py-1.5 text-[10px] text-ink-400 md:inline-block"
+        className="hidden max-w-[14rem] truncate rounded border border-base-700 bg-base-900 px-2 py-1.5 text-[11px] text-ink-400 md:inline-block"
         title={`Client scope: ${clients[0].name}`}
       >
         <span className="text-ink-500">Scope:</span> {clients[0].name}
@@ -41,7 +41,7 @@ export default function ScopeSelector() {
 
   return (
     <label className="hidden items-center gap-1.5 md:flex" title="Global client scope">
-      <span className="text-[10px] uppercase tracking-wide text-ink-500">Scope</span>
+      <span className="text-[11px] uppercase tracking-wide text-ink-500">Scope</span>
       <select
         value={selected}
         onChange={(event) => {
@@ -50,7 +50,7 @@ export default function ScopeSelector() {
           setScopeClientId(value || null);
           window.location.reload();
         }}
-        className="max-w-[12rem] rounded border border-base-700 bg-base-900 px-2 py-1.5 text-[10px] text-ink-300 outline-none focus:border-amber-400"
+        className="max-w-[12rem] rounded border border-base-700 bg-base-900 px-2 py-1.5 text-[11px] text-ink-300 outline-none focus:border-brand"
         aria-label={`Global client scope: ${selectedName}`}
       >
         {canSelectAll && <option value="">All clients</option>}
