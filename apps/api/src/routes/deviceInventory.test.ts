@@ -172,6 +172,95 @@ describe("Device inventory", () => {
     expect(marker.lat).toBe(-9.5);
   });
 
+  it("imports devices discovered in telemetry and exposes their latest fix", async () => {
+    const identifier = `SYNC-${suffix}`;
+    db.prepare(`
+      INSERT INTO telemetry_records (id, imei, vehicle_id, recorded_at, lat, lon, speed_kmh, heading, ignition)
+      VALUES (?, ?, ?, '2026-04-01 10:00:00', -9.48, 147.15, 33, 180, 1)
+    `).run(uuid(), identifier, vehicleId);
+
+    const sync = await request("POST", "/sync");
+    expect(sync.status).toBe(200);
+    expect(sync.body.data.discovered).toBeGreaterThanOrEqual(1);
+
+    const listed = await request("GET", `?q=${encodeURIComponent(identifier)}`);
+    const device = listed.body.data.find((row: any) => row.device_identifier === identifier);
+    expect(device).toBeTruthy();
+    expect(device.registration_source).toBe("sync");
+    expect(device.vehicle_id).toBe(vehicleId);
+    expect(device.adapter_key).toBe("teltonika-codec12");
+    expect(device.position).toMatchObject({ lat: -9.48, lon: 147.15, speed: 33 });
+
+    const map = await request("GET", "/map");
+    const marker = map.body.data.find((row: any) => row.device_identifier === identifier);
+    expect(marker).toBeTruthy();
+    expect(marker.registration_source).toBe("sync");
+    expect(marker.lat).toBeCloseTo(-9.48);
+
+    const countBefore = (db.prepare("SELECT COUNT(*) AS c FROM gps_devices WHERE device_identifier = ?").get(identifier) as any).c;
+    await request("POST", "/sync");
+    const countAfter = (db.prepare("SELECT COUNT(*) AS c FROM gps_devices WHERE device_identifier = ?").get(identifier) as any).c;
+    expect(countAfter).toBe(countBefore);
+  });
+
+  it("does not modify manually registered devices during sync", async () => {
+    const identifier = `MANUAL-${suffix}`;
+    const created = await request("POST", "", { deviceIdentifier: identifier, vehicleId, adapterKey: "generic-http" });
+    expect(created.status).toBe(201);
+
+    db.prepare(`
+      INSERT INTO telemetry_records (id, imei, vehicle_id, recorded_at, lat, lon)
+      VALUES (?, ?, ?, '2026-04-01 11:00:00', -9.51, 147.21)
+    `).run(uuid(), identifier, vehicleId);
+
+    await request("POST", "/sync");
+    const row = db
+      .prepare("SELECT registration_source, adapter_key, vehicle_id FROM gps_devices WHERE device_identifier = ?")
+      .get(identifier) as { registration_source: string; adapter_key: string; vehicle_id: string };
+    expect(row.registration_source).toBe("manual");
+    expect(row.adapter_key).toBe("generic-http");
+    expect(row.vehicle_id).toBe(vehicleId);
+  });
+
+  it("backfills the IMEI on legacy positions and maps the bound device", async () => {
+    const vehicle = uuid();
+    db.prepare(`
+      INSERT INTO vehicles (id, vehicle_number, registration_number, make, model, year, vehicle_type, fuel_type)
+      VALUES (?, ?, ?, 'Toyota', 'Hilux', 2024, 'Utility', 'Diesel')
+    `).run(vehicle, `SYNCV-${suffix}`, `SYNCR-${suffix}`);
+
+    const identifier = `BACKFILL-${suffix}`;
+    db.prepare(`
+      INSERT INTO gps_devices (id, vehicle_id, device_identifier, device_type, adapter_key, status)
+      VALUES (?, ?, ?, 'generic', 'generic-http', 'active')
+    `).run(uuid(), vehicle, identifier);
+
+    db.prepare(`
+      INSERT INTO gps_positions (id, vehicle_id, lat, lon, speed, source, recorded_at)
+      VALUES (?, ?, -9.6, 147.3, 0, 'telemetry', '2026-04-01 09:00:00')
+    `).run(uuid(), vehicle);
+
+    await request("POST", "/sync");
+
+    const position = db.prepare("SELECT imei FROM gps_positions WHERE vehicle_id = ? AND lat = -9.6").get(vehicle) as { imei: string };
+    expect(position.imei).toBe(identifier);
+
+    const listed = await request("GET", `?q=${encodeURIComponent(identifier)}`);
+    expect(listed.body.data[0].position).toMatchObject({ lat: -9.6, lon: 147.3 });
+  });
+
+  it("filters the inventory by registration source", async () => {
+    const syncOnly = await request("GET", "/?source=sync");
+    expect(syncOnly.status).toBe(200);
+    expect(syncOnly.body.data.length).toBeGreaterThan(0);
+    expect(syncOnly.body.data.every((row: any) => row.registration_source === "sync")).toBe(true);
+
+    const manualOnly = await request("GET", "/?source=manual");
+    expect(manualOnly.status).toBe(200);
+    expect(manualOnly.body.data.length).toBeGreaterThan(0);
+    expect(manualOnly.body.data.every((row: any) => row.registration_source === "manual")).toBe(true);
+  });
+
   it("deletes a device without telemetry history", async () => {
     const identifier = `DEL-${suffix}`;
     const created = await request("POST", "", { deviceIdentifier: identifier, adapterKey: "generic-http" });

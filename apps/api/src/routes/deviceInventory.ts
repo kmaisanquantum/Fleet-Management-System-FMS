@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { v4 as uuid } from "uuid";
 import { z } from "zod";
-import { db } from "../db";
+import { db, FMB125_CAPABILITIES_JSON } from "../db";
 import { requireAuth } from "../middleware/auth";
 import { requireRole } from "../middleware/rbac";
 import { writeAudit } from "../utils/audit";
@@ -63,19 +63,29 @@ function clean(value: string | undefined | null): string | undefined {
 
 /**
  * Latest GPS fix per IMEI. Joined onto gps_devices so inventory rows and the
- * map reflect the same telemetry as the live map. A device with no IMEI-tagged
- * position falls back to its bound vehicle's cached live location.
+ * map reflect the same telemetry as the live map. Reads both position tables
+ * because legacy relay ingest writes gps_positions while the Teltonika path
+ * also writes telemetry_records, and unbound devices only have the latter.
+ * A device with no IMEI-tagged position falls back to its bound vehicle's
+ * cached live location.
  */
 const LATEST_POSITION_JOIN = `
   LEFT JOIN (
-    SELECT p1.imei, p1.lat, p1.lon, p1.speed, p1.heading, p1.ignition, p1.recorded_at
-    FROM gps_positions p1
-    INNER JOIN (
-      SELECT imei, MAX(recorded_at) AS max_recorded_at
-      FROM gps_positions
-      WHERE imei IS NOT NULL
-      GROUP BY imei
-    ) p2 ON p1.imei = p2.imei AND p1.recorded_at = p2.max_recorded_at
+    SELECT imei, lat, lon, speed, heading, ignition, recorded_at
+    FROM (
+      SELECT imei, lat, lon, speed, heading, ignition, recorded_at,
+             ROW_NUMBER() OVER (PARTITION BY imei ORDER BY datetime(recorded_at) DESC) AS rn
+      FROM (
+        SELECT imei, lat, lon, speed, heading, ignition, recorded_at
+        FROM gps_positions
+        WHERE imei IS NOT NULL AND imei <> ''
+        UNION ALL
+        SELECT imei, lat, lon, speed_kmh AS speed, heading, ignition, recorded_at
+        FROM telemetry_records
+        WHERE imei IS NOT NULL AND imei <> '' AND lat IS NOT NULL AND lon IS NOT NULL
+      )
+    )
+    WHERE rn = 1
   ) pos ON pos.imei = d.device_identifier
 `;
 
@@ -176,7 +186,7 @@ router.get("/adapters", (_req, res) => {
 router.get("/", (req, res, next) => {
   try {
     const scope = resolveClientScopes(req.user);
-    const { q, vendor, adapterKey, status, vehicleId } = req.query;
+    const { q, vendor, adapterKey, status, vehicleId, source } = req.query;
     let sql = `
       SELECT d.*, v.vehicle_number, v.registration_number, ${POSITION_COLUMNS}
       FROM gps_devices d
@@ -214,6 +224,10 @@ router.get("/", (req, res, next) => {
       sql += " AND d.vehicle_id = ?";
       params.push(vehicleId.trim());
     }
+    if (source === "manual" || source === "sync") {
+      sql += " AND d.registration_source = ?";
+      params.push(source);
+    }
 
     sql += " ORDER BY v.vehicle_number ASC, d.device_identifier ASC";
     const rows = db.prepare(sql).all(...params) as Record<string, unknown>[];
@@ -234,7 +248,7 @@ router.get("/map", (req, res, next) => {
     const scope = resolveClientScopes(req.user);
     let sql = `
       SELECT d.id, d.device_identifier, d.vendor, d.brand, d.device_model, d.adapter_key,
-             d.status, d.last_seen_at, d.vehicle_id,
+             d.status, d.last_seen_at, d.vehicle_id, d.registration_source,
              v.vehicle_number, v.registration_number,
              COALESCE(pos.lat, v.current_latitude) AS lat,
              COALESCE(pos.lon, v.current_longitude) AS lon,
@@ -263,6 +277,138 @@ router.get("/map", (req, res, next) => {
         online: isDeviceOnline(row.last_seen_at as string | null),
       })),
     });
+  } catch (e) {
+    next(e);
+  }
+});
+
+/**
+ * POST /api/v1/device-inventory/sync — import trackers seen in telemetry.
+ *
+ * The inventory only knows about devices an operator registered. This scans
+ * the telemetry tables for IMEIs that have reported, creates the missing
+ * device rows (marked `registration_source = 'sync'`), and refreshes the
+ * vehicle/client binding and last-seen time of previously synced devices.
+ * Manual registrations are never modified.
+ */
+router.post("/sync", requireRole(...WRITE_ROLES), (req, res, next) => {
+  try {
+    // Legacy relay ingest did not persist the IMEI on gps_positions. Backfill
+    // it from the bound device so those fixes become visible to the map.
+    const backfilledPositions = db.prepare(`
+      UPDATE gps_positions
+      SET imei = (
+        SELECT gd.device_identifier
+        FROM gps_devices gd
+        WHERE gd.vehicle_id = gps_positions.vehicle_id
+        ORDER BY CASE WHEN gd.status = 'active' THEN 0 ELSE 1 END, gd.last_seen_at DESC
+        LIMIT 1
+      )
+      WHERE (imei IS NULL OR imei = '')
+        AND EXISTS (SELECT 1 FROM gps_devices gd WHERE gd.vehicle_id = gps_positions.vehicle_id)
+    `).run().changes;
+
+    const candidates = db.prepare(`
+      SELECT imei, vehicle_id, recorded_at
+      FROM (
+        SELECT imei, vehicle_id, recorded_at,
+               ROW_NUMBER() OVER (PARTITION BY imei ORDER BY datetime(recorded_at) DESC) AS rn
+        FROM (
+          SELECT imei, vehicle_id, recorded_at
+          FROM telemetry_records
+          WHERE imei IS NOT NULL AND imei <> ''
+          UNION ALL
+          SELECT imei, vehicle_id, recorded_at
+          FROM gps_positions
+          WHERE imei IS NOT NULL AND imei <> ''
+          UNION ALL
+          SELECT imei, vehicle_id, created_at AS recorded_at
+          FROM device_commands
+          WHERE imei IS NOT NULL AND imei <> ''
+        )
+      )
+      WHERE rn = 1
+    `).all() as { imei: string; vehicle_id: string | null; recorded_at: string | null }[];
+
+    const findDevice = db.prepare(`
+      SELECT id, vehicle_id, client_id, registration_source, last_seen_at
+      FROM gps_devices WHERE device_identifier = ?
+    `);
+    const vehicleClient = db.prepare("SELECT client_id FROM vehicles WHERE id = ?");
+    const hasTeltonikaTelemetry = db.prepare("SELECT 1 FROM telemetry_records WHERE imei = ? LIMIT 1");
+    const insertDevice = db.prepare(`
+      INSERT INTO gps_devices (
+        id, vehicle_id, device_identifier, device_type, device_model, vendor, brand, protocol,
+        adapter_key, capabilities, client_id, status, last_seen_at, registration_source, notes
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, 'sync', ?)
+    `);
+    const updateSyncDevice = db.prepare(`
+      UPDATE gps_devices
+      SET vehicle_id = ?,
+          client_id = ?,
+          last_seen_at = ?,
+          updated_at = datetime('now')
+      WHERE id = ?
+    `);
+
+    let discovered = 0;
+    let updated = 0;
+
+    const runSync = db.transaction(() => {
+      for (const candidate of candidates) {
+        const existing = findDevice.get(candidate.imei) as
+          | { id: string; vehicle_id: string | null; client_id: string | null; registration_source: string; last_seen_at: string | null }
+          | undefined;
+
+        const clientId = candidate.vehicle_id
+          ? ((vehicleClient.get(candidate.vehicle_id) as { client_id: string | null } | undefined)?.client_id ?? null)
+          : null;
+
+        if (!existing) {
+          const isTeltonika = !!hasTeltonikaTelemetry.get(candidate.imei);
+          insertDevice.run(
+            uuid(),
+            candidate.vehicle_id,
+            candidate.imei,
+            isTeltonika ? "teltonika" : "generic",
+            isTeltonika ? "FMB125" : "Unknown",
+            isTeltonika ? "Teltonika" : null,
+            isTeltonika ? "Teltonika" : null,
+            isTeltonika ? "teltonika-codec12" : null,
+            isTeltonika ? "teltonika-codec12" : "generic-http",
+            isTeltonika ? FMB125_CAPABILITIES_JSON : null,
+            clientId,
+            candidate.recorded_at,
+            "Discovered from telemetry sync"
+          );
+          discovered += 1;
+          continue;
+        }
+
+        if (existing.registration_source !== "sync") continue;
+
+        const nextVehicle = candidate.vehicle_id ?? existing.vehicle_id;
+        const nextClient = clientId ?? existing.client_id;
+        const nextSeen = candidate.recorded_at ?? existing.last_seen_at;
+        if (nextVehicle === existing.vehicle_id && nextClient === existing.client_id && nextSeen === existing.last_seen_at) {
+          continue;
+        }
+        updateSyncDevice.run(nextVehicle, nextClient, nextSeen, existing.id);
+        updated += 1;
+      }
+    });
+    runSync();
+
+    writeAudit({
+      userId: req.user?.id,
+      role: req.user?.roleName,
+      action: "device_inventory.sync",
+      entity: "gps_device",
+      newValue: { discovered, updated, backfilledPositions },
+      ipAddress: req.ip,
+    });
+
+    res.json({ data: { discovered, updated, backfilledPositions } });
   } catch (e) {
     next(e);
   }

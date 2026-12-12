@@ -127,6 +127,9 @@ function migrateExistingDatabase() {
   addColumn("gps_devices", "adapter_key", "TEXT NOT NULL DEFAULT 'generic-http'");
   addColumn("gps_devices", "notes", "TEXT");
 
+  // gps_devices — how the device entered inventory (manual registration vs telemetry sync).
+  addColumn("gps_devices", "registration_source", "TEXT NOT NULL DEFAULT 'manual'");
+
   // gps_devices — latest tracker identity replies for the configurator header.
   addColumn("gps_devices", "firmware_version", "TEXT");
   addColumn("gps_devices", "device_info_json", "TEXT");
