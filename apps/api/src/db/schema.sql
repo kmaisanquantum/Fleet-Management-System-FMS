@@ -188,6 +188,8 @@ CREATE TABLE IF NOT EXISTS gps_devices (
   device_info_json TEXT,
   device_info_updated_at TEXT,
   notes TEXT,
+  -- How the device entered the inventory: operator registration or telemetry sync.
+  registration_source TEXT NOT NULL DEFAULT 'manual',
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );

@@ -31,6 +31,7 @@ export interface DeviceInventoryItem {
   online: boolean;
   adapter: DeviceAdapterInfo | null;
   position: DevicePosition | null;
+  registration_source: "manual" | "sync";
   created_at: string;
   updated_at: string;
 }
@@ -54,6 +55,13 @@ export interface DeviceMapMarker {
   ignition: number | null;
   recorded_at: string | null;
   online: boolean;
+  registration_source: "manual" | "sync";
+}
+
+export interface DeviceSyncResult {
+  discovered: number;
+  updated: number;
+  backfilledPositions: number;
 }
 
 export interface DeviceInventoryInput {
@@ -71,7 +79,7 @@ export interface DeviceInventoryInput {
 }
 
 export const deviceInventoryApi = {
-  list: (params: { q?: string; vendor?: string; adapterKey?: string; status?: string } = {}) => {
+  list: (params: { q?: string; vendor?: string; adapterKey?: string; status?: string; source?: string } = {}) => {
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries(params)) {
       if (value) query.set(key, value);
@@ -81,6 +89,7 @@ export const deviceInventoryApi = {
   },
   adapters: () => apiGet<{ data: DeviceAdapterInfo[] }>("/device-inventory/adapters"),
   map: () => apiGet<{ data: DeviceMapMarker[] }>("/device-inventory/map"),
+  sync: () => apiPost<{ data: DeviceSyncResult }>("/device-inventory/sync", {}),
   create: (body: DeviceInventoryInput) =>
     apiPost<{ data: DeviceInventoryItem }>("/device-inventory", body),
   update: (id: string, body: Partial<DeviceInventoryInput>) =>

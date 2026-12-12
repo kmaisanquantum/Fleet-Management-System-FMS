@@ -78,7 +78,7 @@ export default function DeviceInventoryMap({
   );
 
   return (
-    <div className="relative bg-base-900 border border-base-700 rounded-xl overflow-hidden h-[420px]">
+    <div className="relative bg-base-900 border border-base-700 rounded-xl overflow-hidden h-[260px]">
       <MapContainer center={DEFAULT_CENTER} zoom={11} scrollWheelZoom className="w-full h-full">
         <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} maxZoom={19} />
         <FitDeviceBounds devices={devices} selected={selected} />
@@ -104,7 +104,7 @@ export default function DeviceInventoryMap({
                   <div className="text-ink-500">
                     {[device.vendor, device.brand, device.device_model].filter(Boolean).join(" · ") || "Unknown hardware"}
                   </div>
-                  <div>
+                  <div className="flex items-center gap-1">
                     <span
                       className={`px-2 py-0.5 rounded border text-[11px] ${
                         device.online
@@ -113,6 +113,9 @@ export default function DeviceInventoryMap({
                       }`}
                     >
                       {device.online ? "Online" : "Offline"}
+                    </span>
+                    <span className="px-2 py-0.5 rounded border border-base-600 bg-base-700 text-[11px] text-ink-300">
+                      {device.registration_source === "sync" ? "Synced" : "Manual"}
                     </span>
                   </div>
                   <div>{device.vehicle_number ? `${device.vehicle_number} · ${device.registration_number}` : "Unassigned"}</div>
@@ -162,8 +165,8 @@ export default function DeviceInventoryMap({
           <div className="panel p-4 max-w-sm text-center">
             <div className="text-sm font-semibold text-ink-100">No device GPS fixes yet</div>
             <p className="text-xs text-ink-500 mt-1">
-              A tracker appears here as soon as it reports a position. Register the IMEI in the inventory and
-              bind it to a vehicle so telemetry is accepted.
+              Press Sync devices to import trackers that have already reported telemetry. A new tracker appears
+              here as soon as it reports a position.
             </p>
           </div>
         </div>

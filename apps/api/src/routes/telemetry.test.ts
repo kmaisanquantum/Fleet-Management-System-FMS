@@ -37,6 +37,7 @@ let vehicleBId: string;
 let imeiA: string;
 let imeiB: string;
 let unboundImei: string;
+let autoImei: string;
 
 let adminUser: AuthUser;
 let clientAUser: AuthUser;
@@ -110,6 +111,7 @@ describe("Telemetry router", () => {
     imeiA = `35401811${s}`;
     imeiB = `35401812${s}`;
     unboundImei = `35401813${s}`;
+    autoImei = `35401814${s}`;
     db.prepare("INSERT INTO gps_devices (id, vehicle_id, device_identifier, device_type, client_id, status) VALUES (?, ?, ?, 'teltonika', ?, 'active')")
       .run(uuid(), vehicleAId, imeiA, clientAId);
     db.prepare("INSERT INTO gps_devices (id, vehicle_id, device_identifier, device_type, client_id, status) VALUES (?, ?, ?, 'teltonika', ?, 'active')")
@@ -196,16 +198,37 @@ describe("Telemetry router", () => {
     expect(status).toBe(400);
   });
 
-  it("returns 404 for an unregistered IMEI", async () => {
-    const { status, body } = await post("/ingest", validPayload("000000000000000"), INGEST_TOKEN);
-    expect(status).toBe(404);
-    expect(body.error).toMatch(/unknown device/i);
+  it("auto-registers an unregistered IMEI and stores its fix for inventory", async () => {
+    const { status, body } = await post("/ingest", validPayload(autoImei), INGEST_TOKEN);
+    expect(status).toBe(202);
+    expect(body.registered).toBe(true);
+    expect(body.bound).toBe(false);
+
+    const device = db
+      .prepare("SELECT vehicle_id, registration_source, adapter_key FROM gps_devices WHERE device_identifier = ?")
+      .get(autoImei) as { vehicle_id: string | null; registration_source: string; adapter_key: string };
+    expect(device.vehicle_id).toBeNull();
+    expect(device.registration_source).toBe("sync");
+    expect(device.adapter_key).toBe("teltonika-codec12");
+
+    const record = db
+      .prepare("SELECT vehicle_id, lat, lon FROM telemetry_records WHERE imei = ?")
+      .get(autoImei) as { vehicle_id: string | null; lat: number; lon: number };
+    expect(record.vehicle_id).toBeNull();
+    expect(record.lat).toBeCloseTo(-9.4438);
+    expect(record.lon).toBeCloseTo(147.1803);
   });
 
-  it("returns 400 when the device is registered but unbound", async () => {
-    const { status, body } = await post("/ingest", validPayload(unboundImei), INGEST_TOKEN);
-    expect(status).toBe(400);
-    expect(body.error).toMatch(/not bound/i);
+  it("stores telemetry for a registered but unbound device without vehicle tracking", async () => {
+    const { status, body } = await post("/ingest", validPayload(unboundImei, "2026-03-28T11:30:00Z"), INGEST_TOKEN);
+    expect(status).toBe(200);
+    expect(body.bound).toBe(false);
+
+    const record = db
+      .prepare("SELECT vehicle_id, lat FROM telemetry_records WHERE imei = ? AND recorded_at = ?")
+      .get(unboundImei, "2026-03-28 11:30:00") as { vehicle_id: string | null; lat: number };
+    expect(record.vehicle_id).toBeNull();
+    expect(record.lat).toBeCloseTo(-9.4438);
   });
 
   /* --------------------- ingest + alerts -------------------- */

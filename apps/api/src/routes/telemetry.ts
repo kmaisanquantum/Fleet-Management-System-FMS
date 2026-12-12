@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { v4 as uuid } from "uuid";
 import { z } from "zod";
-import { db } from "../db";
+import { db, FMB125_CAPABILITIES_JSON } from "../db";
 import { requireAuth, requireIngestToken } from "../middleware/auth";
 import { resolveClientScopes } from "../utils/scope";
 import { writeAudit } from "../utils/audit";
@@ -291,17 +291,36 @@ router.post("/ingest", requireIngestToken, async (req, res, next) => {
     }
     const input = parsed.data;
 
-    const device = db
-      .prepare("SELECT id, vehicle_id, client_id, device_type, adapter_key FROM gps_devices WHERE device_identifier = ?")
-      .get(input.imei) as
-      | { id: string; vehicle_id: string | null; client_id: string | null; device_type: string | null; adapter_key: string | null }
-      | undefined;
+    type IngestDevice = {
+      id: string;
+      vehicle_id: string | null;
+      client_id: string | null;
+      device_type: string | null;
+      adapter_key: string | null;
+    };
+    const findDevice = db.prepare(
+      "SELECT id, vehicle_id, client_id, device_type, adapter_key FROM gps_devices WHERE device_identifier = ?"
+    );
+    let device = findDevice.get(input.imei) as IngestDevice | undefined;
+    let autoRegistered = false;
 
     if (!device) {
-      return res.status(404).json({ error: "Unknown device", details: `No gps_device registered for IMEI '${input.imei}'` });
+      // The ingest token is a trusted machine-to-machine channel. Register the
+      // tracker on first contact so it appears in Device Inventory and on the
+      // device map; it stays unassigned until an operator binds it.
+      db.prepare(`
+        INSERT OR IGNORE INTO gps_devices (
+          id, vehicle_id, device_identifier, device_type, device_model, vendor, brand, protocol,
+          adapter_key, capabilities, client_id, status, last_seen_at, registration_source, notes
+        ) VALUES (?, NULL, ?, 'teltonika', 'FMB125', 'Teltonika', 'Teltonika', 'teltonika-codec12',
+                  'teltonika-codec12', ?, NULL, 'active', datetime('now'), 'sync',
+                  'Auto-registered from inbound telemetry')
+      `).run(uuid(), input.imei, FMB125_CAPABILITIES_JSON);
+      device = findDevice.get(input.imei) as IngestDevice | undefined;
+      autoRegistered = true;
     }
-    if (!device.vehicle_id) {
-      return res.status(400).json({ error: "Device not bound to a vehicle", details: `IMEI '${input.imei}' is registered but has no vehicle_id` });
+    if (!device) {
+      return res.status(500).json({ error: "Failed to register device", details: `IMEI '${input.imei}'` });
     }
 
     const vehicleId = device.vehicle_id;
@@ -323,6 +342,45 @@ router.post("/ingest", requireIngestToken, async (req, res, next) => {
     // IO 12/13 are the Teltonika fuel counters; keep the raw value alongside
     // io_json for diagnostics while refuel/drain is derived from fuel_liters.
     const fuelCounter = ioValue(io, IO_FUEL_COUNTER) ?? null;
+
+    if (!vehicleId) {
+      // Unbound trackers still report. Persist the fix without a vehicle so
+      // the device is visible in Device Inventory and on the device map;
+      // vehicle-dependent processing starts once an operator binds it.
+      db.prepare(`
+        INSERT OR IGNORE INTO telemetry_records (
+          id, imei, vehicle_id, recorded_at, lat, lon, sats, speed_kmh, ignition, fuel_liters,
+          ext_voltage_v, int_battery_v, odometer_km, movement, driver_id, io_json
+        ) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        uuid(),
+        input.imei,
+        recordedAt,
+        input.lat,
+        input.lon,
+        input.sats ?? null,
+        input.speed_kmh ?? null,
+        ignitionValue(input),
+        fuelLiters,
+        normalized.ext_voltage_v,
+        normalized.int_battery_v,
+        normalized.odometer_km,
+        normalized.movement,
+        normalized.driver_id,
+        Object.keys(io).length ? JSON.stringify(io) : null
+      );
+      db.prepare("UPDATE gps_devices SET last_seen_at = datetime('now'), updated_at = datetime('now') WHERE id = ?").run(device.id);
+      return res.status(autoRegistered ? 202 : 200).json({
+        registered: autoRegistered,
+        bound: false,
+        device_id: device.id,
+        imei: input.imei,
+        recordedAt,
+        message: autoRegistered
+          ? "Device auto-registered from telemetry; bind it to a vehicle to enable live tracking"
+          : "Device is not bound to a vehicle; telemetry stored for inventory only",
+      });
+    }
 
     // Previous AVL record for ignition-edge, DIN-edge and geofence transition
     // detection. Queried before the insert so it is genuinely the prior fix.

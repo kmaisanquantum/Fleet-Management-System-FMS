@@ -105,7 +105,8 @@ router.post("/positions", apiKeyOrAuth, (req, res, next) => {
         .get(vehicleId) as { id: string; client_id: string | null; device_identifier: string } | undefined);
 
     const recordedAt = input.recordedAt || new Date().toISOString().replace("T", " ").substring(0, 19);
-    const posId = uuid();
+    let posId = uuid();
+    const positionImei = boundDevice?.device_identifier ?? input.deviceIdentifier ?? null;
 
     const previousRow = db
       .prepare(`
@@ -131,14 +132,14 @@ router.post("/positions", apiKeyOrAuth, (req, res, next) => {
         }
       : null;
 
-    db.prepare(`
-      INSERT INTO gps_positions (
+    const positionInsert = db.prepare(`
+      INSERT OR IGNORE INTO gps_positions (
         id, vehicle_id, lat, lon, speed, heading, ignition, odometer, altitude_m, battery_pct,
         source, recorded_at, geofence_status, ignition_source, movement_source, gsm_signal,
         external_voltage_mv, geofence_zone_id, trip_odometer, fuel_level_pct, engine_rpm,
-        engine_hours, harsh_event, driver_id_tag, io_json
+        engine_hours, harsh_event, driver_id_tag, io_json, imei
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       posId,
       vehicleId,
@@ -164,8 +165,18 @@ router.post("/positions", apiKeyOrAuth, (req, res, next) => {
       input.engineHours ?? null,
       input.harshEvent ?? null,
       input.driverIdTag ?? null,
-      input.io ? JSON.stringify(input.io) : null
+      input.io ? JSON.stringify(input.io) : null,
+      positionImei
     );
+
+    if (positionInsert.changes === 0 && positionImei) {
+      // A relay retry can replay the same (imei, recorded_at) fix. Reuse the
+      // stored row so downstream alert rows still reference a real position.
+      const existing = db
+        .prepare("SELECT id FROM gps_positions WHERE imei = ? AND recorded_at = ?")
+        .get(positionImei, recordedAt) as { id: string } | undefined;
+      if (existing) posId = existing.id;
+    }
 
     // Update vehicle live state cache fields
     db.prepare(`

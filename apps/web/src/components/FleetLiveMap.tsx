@@ -65,11 +65,17 @@ function MapFocus({
   selected: [number, number] | null;
 }) {
   const map = useMap();
+  const selectedLat = selected?.[0];
+  const selectedLon = selected?.[1];
 
   useEffect(() => {
-    if (selected) {
-      map.flyTo(selected, 14, { duration: 0.6 });
-      return;
+    if (selectedLat != null && selectedLon != null) {
+      // Defer until the map has finished its initial fit when a deep link
+      // selects a vehicle before the first tile/layout pass.
+      const timer = window.setTimeout(() => {
+        map.setView([selectedLat, selectedLon], 14);
+      }, 250);
+      return () => window.clearTimeout(timer);
     }
     if (points.length === 1) {
       map.setView(points[0], 12);
@@ -79,7 +85,7 @@ function MapFocus({
     // focusKey captures the current point set; depending on the arrays would
     // re-fit the map on every 15s poll even when nothing moved.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusKey, map]);
+  }, [focusKey, map, selectedLat, selectedLon]);
 
   return null;
 }
@@ -158,14 +164,14 @@ export default function FleetLiveMap({
     if (!loading && !hasPosition) onEmptyChange?.(true);
   }, [loading, vehicles, onEmptyChange]);
 
-  // Deep link from Device Inventory: select the vehicle the device is bound to,
-  // falling back to an IMEI match for callers that only know the device.
+  // Deep link from Device Inventory: an IMEI identifies one tracker, so it wins
+  // over the vehicle binding when both are present.
   const focusAppliedRef = useRef(false);
   useEffect(() => {
     if (focusAppliedRef.current || (!focusVehicleId && !focusImei) || vehicles.length === 0) return;
-    const match = focusVehicleId
-      ? vehicles.find((vehicle) => vehicle.vehicle_id === focusVehicleId)
-      : vehicles.find((vehicle) => vehicle.imei === focusImei);
+    const match =
+      (focusImei ? vehicles.find((vehicle) => vehicle.imei === focusImei) : undefined) ??
+      (focusVehicleId ? vehicles.find((vehicle) => vehicle.vehicle_id === focusVehicleId) : undefined);
     if (match) {
       setSelectedId(match.vehicle_id);
       focusAppliedRef.current = true;
@@ -217,6 +223,7 @@ export default function FleetLiveMap({
               <div className="text-[11px] uppercase tracking-widest text-ink-500">Fleet Live Map</div>
               <div className="text-sm font-semibold text-ink-100">
                 {vehicles.length} vehicle{vehicles.length === 1 ? "" : "s"}
+                {selected ? <span className="text-brand"> · {selected.vehicle_number}</span> : null}
               </div>
             </div>
             <button onClick={() => void load()} className="btn-secondary text-xs px-3 py-1.5" disabled={loading}>
@@ -288,6 +295,7 @@ export default function FleetLiveMap({
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-ink-400">
                     <span>{vehicle.speed != null ? `${vehicle.speed} km/h` : "Speed —"}</span>
+                    <span className="font-mono">{vehicle.imei ?? "No IMEI"}</span>
                     <span>{vehicle.lat != null && vehicle.lon != null ? "GPS fix" : "No fix"}</span>
                     <span>Seen {fmtTime(vehicle.last_seen_at ?? vehicle.recorded_at)}</span>
                   </div>

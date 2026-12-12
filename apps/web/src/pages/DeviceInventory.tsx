@@ -75,6 +75,7 @@ export default function DeviceInventory() {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [adapterFilter, setAdapterFilter] = useState("");
+  const [sourceFilter, setSourceFilter] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -85,10 +86,12 @@ export default function DeviceInventory() {
   const [mapLoading, setMapLoading] = useState(true);
   const [mapError, setMapError] = useState<string | null>(null);
   const [selectedMapId, setSelectedMapId] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
   const mapSectionRef = useRef<HTMLDivElement | null>(null);
+  const autoSyncedRef = useRef(false);
 
   const load = () => {
-    Promise.all([
+    return Promise.all([
       deviceInventoryApi.list(),
       deviceInventoryApi.adapters(),
       deviceInventoryApi.map(),
@@ -110,7 +113,9 @@ export default function DeviceInventory() {
       });
   };
 
-  useEffect(load, []);
+  useEffect(() => {
+    void load();
+  }, []);
 
   const syncPositions = () => {
     setMapLoading(true);
@@ -131,6 +136,39 @@ export default function DeviceInventory() {
     return () => window.clearInterval(id);
   }, []);
 
+  const syncDevices = async () => {
+    setSyncing(true);
+    setError(null);
+    try {
+      const res = await deviceInventoryApi.sync();
+      const { discovered, updated } = res.data;
+      setNotice(`Sync complete: ${discovered} new device${discovered === 1 ? "" : "s"}, ${updated} refreshed.`);
+      await load();
+    } catch (err: any) {
+      setError(err.message || "Failed to sync devices");
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  // Import trackers that have already reported telemetry when an operator first
+  // opens the page, so manual and synced registrations share one table.
+  useEffect(() => {
+    if (!canWrite || autoSyncedRef.current) return;
+    autoSyncedRef.current = true;
+    deviceInventoryApi
+      .sync()
+      .then((res) => {
+        const { discovered, updated } = res.data;
+        if (discovered || updated) {
+          setNotice(`Synced ${discovered} new device${discovered === 1 ? "" : "s"}, refreshed ${updated}.`);
+        }
+      })
+      .catch(() => {})
+      .finally(load);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canWrite]);
+
   const locateDevice = (device: DeviceInventoryItem) => {
     setSelectedMapId(device.id);
     mapSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -141,17 +179,18 @@ export default function DeviceInventory() {
     [mapDevices, selectedMapId]
   );
 
-  const liveMapHref = selectedMapDevice?.vehicle_id
-    ? `/live-map?vehicle=${encodeURIComponent(selectedMapDevice.vehicle_id)}`
-    : selectedMapDevice
-      ? `/live-map?imei=${encodeURIComponent(selectedMapDevice.device_identifier)}`
-      : "/live-map";
+  const liveMapHref = selectedMapDevice
+    ? `/live-map?imei=${encodeURIComponent(selectedMapDevice.device_identifier)}${
+        selectedMapDevice.vehicle_id ? `&vehicle=${encodeURIComponent(selectedMapDevice.vehicle_id)}` : ""
+      }`
+    : "/live-map";
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return devices.filter((device) => {
       if (statusFilter && device.status !== statusFilter) return false;
       if (adapterFilter && device.adapter_key !== adapterFilter) return false;
+      if (sourceFilter && (device.registration_source ?? "manual") !== sourceFilter) return false;
       if (!needle) return true;
       return [
         device.device_identifier,
@@ -163,14 +202,15 @@ export default function DeviceInventory() {
         device.adapter?.label,
       ].some((value) => (value ?? "").toLowerCase().includes(needle));
     });
-  }, [devices, query, statusFilter, adapterFilter]);
+  }, [devices, query, statusFilter, adapterFilter, sourceFilter]);
 
   const stats = useMemo(
     () => ({
       total: devices.length,
       online: devices.filter((device) => device.online).length,
       unassigned: devices.filter((device) => !device.vehicle_id).length,
-      configurable: devices.filter((device) => device.adapter?.supports_configuration).length,
+      manual: devices.filter((device) => (device.registration_source ?? "manual") !== "sync").length,
+      synced: devices.filter((device) => device.registration_source === "sync").length,
     }),
     [devices]
   );
@@ -295,21 +335,27 @@ export default function DeviceInventory() {
           </p>
         </div>
         {canWrite && (
-          <button onClick={openCreate} className="btn-primary text-xs px-4 py-2 self-start lg:self-auto">
-            Register Device
-          </button>
+          <div className="flex items-center gap-2 self-start lg:self-auto">
+            <button onClick={syncDevices} disabled={syncing} className="btn-secondary text-xs px-4 py-2">
+              {syncing ? "Syncing…" : "Sync devices"}
+            </button>
+            <button onClick={openCreate} className="btn-primary text-xs px-4 py-2">
+              Register Device
+            </button>
+          </div>
         )}
       </div>
 
       {error && <div className="p-3 rounded-lg bg-signal-red/10 text-signal-red text-sm">{error}</div>}
       {notice && <div className="p-3 rounded-lg bg-emerald-500/10 text-emerald-400 text-sm">{notice}</div>}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         {[
           { label: "All devices", value: stats.total },
           { label: "Online", value: stats.online },
           { label: "Unassigned", value: stats.unassigned },
-          { label: "Remotely configurable", value: stats.configurable },
+          { label: "Manual", value: stats.manual },
+          { label: "Synced", value: stats.synced },
         ].map((item) => (
           <div key={item.label} className="panel p-4">
             <div className="text-[11px] uppercase tracking-wide text-ink-500">{item.label}</div>
@@ -318,12 +364,13 @@ export default function DeviceInventory() {
         ))}
       </div>
 
-      <div ref={mapSectionRef} className="panel p-4 space-y-3">
+      <div className="flex flex-col gap-4">
+      <div ref={mapSectionRef} className="panel p-4 space-y-3 order-2">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold text-ink-100">Device Map</h2>
             <p className="text-[11px] text-ink-500 mt-1">
-              Synced from tracker GPS fixes
+              Manual and synced trackers with a GPS fix
               {mapUpdatedAt ? ` · updated ${mapUpdatedAt.toLocaleTimeString("en-AU", { hour12: false })}` : ""}
               {" · auto-refresh 30s"}
             </p>
@@ -332,8 +379,8 @@ export default function DeviceInventory() {
             <Link to={liveMapHref} className="btn-secondary text-xs px-3 py-1.5">
               Open live map
             </Link>
-            <button onClick={syncPositions} disabled={mapLoading} className="btn-secondary text-xs px-3 py-1.5">
-              {mapLoading ? "Syncing…" : "Sync positions"}
+            <button onClick={syncDevices} disabled={syncing} className="btn-primary text-xs px-3 py-1.5">
+              {syncing ? "Syncing…" : "Sync devices"}
             </button>
           </div>
         </div>
@@ -346,7 +393,7 @@ export default function DeviceInventory() {
         />
       </div>
 
-      <div className="panel p-4 space-y-3">
+      <div className="panel p-4 space-y-3 order-1">
         <div className="flex flex-col lg:flex-row gap-3">
           <input
             className="input flex-1"
@@ -354,19 +401,35 @@ export default function DeviceInventory() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
-          <select className="input lg:w-56" value={adapterFilter} onChange={(event) => setAdapterFilter(event.target.value)}>
+          <select className="input lg:w-48" value={adapterFilter} onChange={(event) => setAdapterFilter(event.target.value)}>
             <option value="">All adapters</option>
             {adapters.map((adapter) => (
               <option key={adapter.key} value={adapter.key}>{adapter.label}</option>
             ))}
           </select>
-          <select className="input lg:w-44" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+          <select className="input lg:w-36" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
             <option value="">All statuses</option>
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
             <option value="maintenance">Maintenance</option>
           </select>
+          <select className="input lg:w-36" value={sourceFilter} onChange={(event) => setSourceFilter(event.target.value)}>
+            <option value="">All sources</option>
+            <option value="manual">Manual</option>
+            <option value="sync">Synced</option>
+          </select>
         </div>
+
+        {devices.length === 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-brand/30 bg-brand/10 p-3 text-xs text-ink-300">
+            <span>No devices in the inventory yet. Import trackers that have already reported telemetry.</span>
+            {canWrite && (
+              <button onClick={syncDevices} disabled={syncing} className="btn-primary text-xs px-3 py-1.5">
+                {syncing ? "Syncing…" : "Sync devices"}
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -376,6 +439,7 @@ export default function DeviceInventory() {
                 <th className="px-3 py-2">Hardware</th>
                 <th className="px-3 py-2">Adapter</th>
                 <th className="px-3 py-2">Vehicle</th>
+                <th className="px-3 py-2">Source</th>
                 <th className="px-3 py-2">Status</th>
                 <th className="px-3 py-2">Last seen</th>
                 <th className="px-3 py-2">Location</th>
@@ -408,6 +472,17 @@ export default function DeviceInventory() {
                     ) : (
                       <span className="text-xs text-ink-500">Unassigned</span>
                     )}
+                  </td>
+                  <td className="px-3 py-3">
+                    <span
+                      className={`px-2 py-0.5 text-[11px] rounded border ${
+                        device.registration_source === "sync"
+                          ? "bg-sky-500/10 text-sky-300 border-sky-500/30"
+                          : "bg-base-700 text-ink-300 border-base-600"
+                      }`}
+                    >
+                      {device.registration_source === "sync" ? "Synced" : "Manual"}
+                    </span>
                   </td>
                   <td className="px-3 py-3">
                     <span className={`px-2 py-0.5 text-[11px] rounded border ${STATUS_STYLES[device.status]}`}>
@@ -456,7 +531,7 @@ export default function DeviceInventory() {
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="px-3 py-8 text-center text-ink-500">
+                  <td colSpan={9} className="px-3 py-8 text-center text-ink-500">
                     No devices match the current filters.
                   </td>
                 </tr>
@@ -464,6 +539,7 @@ export default function DeviceInventory() {
             </tbody>
           </table>
         </div>
+      </div>
       </div>
 
       {showModal && (
