@@ -62,6 +62,8 @@ export interface DeviceSyncResult {
   discovered: number;
   updated: number;
   backfilledPositions: number;
+  meshSatDevices?: number;
+  meshSatPositions?: number;
 }
 
 export interface DeviceInventoryInput {

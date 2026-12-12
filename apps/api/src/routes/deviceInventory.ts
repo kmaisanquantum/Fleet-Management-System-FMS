@@ -61,6 +61,64 @@ function clean(value: string | undefined | null): string | undefined {
   return trimmed ? trimmed : undefined;
 }
 
+const MESHSAT_DEFAULT_ORIGIN = "https://meshsat.dspng.space";
+
+export interface MeshSatMapDevice {
+  imei: string;
+  label?: string;
+  lat: number;
+  lon: number;
+  sats?: number;
+}
+
+/** Parses the MeshSat map's `/fmb125/api/pos` payload into tracker fixes. */
+export function parseMeshSatMapDevices(payload: unknown): MeshSatMapDevice[] {
+  if (!payload || typeof payload !== "object") return [];
+  const devices = (payload as { devices?: unknown }).devices;
+  if (!Array.isArray(devices)) return [];
+
+  return devices.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const row = item as Record<string, unknown>;
+    const imei = typeof row.imei === "string" ? row.imei.trim() : "";
+    const lat = typeof row.lat === "number" ? row.lat : Number(row.lat);
+    const lon = typeof row.lon === "number" ? row.lon : Number(row.lon);
+    if (!imei || !Number.isFinite(lat) || !Number.isFinite(lon)) return [];
+    return [{
+      imei,
+      label: typeof row.label === "string" ? row.label.trim() || undefined : undefined,
+      lat,
+      lon,
+      sats: typeof row.sats === "number" ? row.sats : undefined,
+    }];
+  });
+}
+
+/**
+ * Reads the trackers the MeshSat map is currently plotting. The map endpoint is
+ * Basic-auth protected; use the same server-side credential as the map proxy so
+ * the browser never sees it. A missing credential or unreachable upstream is a
+ * no-op: FMS telemetry sync still runs.
+ */
+async function fetchMeshSatMapDevices(): Promise<MeshSatMapDevice[]> {
+  const auth = process.env.MESHSAT_MAP_AUTH;
+  if (!auth) return [];
+  const origin = (process.env.MESHSAT_MAP_ORIGIN || MESHSAT_DEFAULT_ORIGIN).replace(/\/+$/, "");
+  try {
+    const upstream = await fetch(`${origin}/fmb125/api/pos`, {
+      headers: {
+        authorization: `Basic ${Buffer.from(auth).toString("base64")}`,
+        "user-agent": "FleetManagementSystem/1.0 (fleet.dspng.tech)",
+      },
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!upstream.ok) return [];
+    return parseMeshSatMapDevices(await upstream.json());
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Latest GPS fix per IMEI. Joined onto gps_devices so inventory rows and the
  * map reflect the same telemetry as the live map. Reads both position tables
@@ -291,7 +349,7 @@ router.get("/map", (req, res, next) => {
  * vehicle/client binding and last-seen time of previously synced devices.
  * Manual registrations are never modified.
  */
-router.post("/sync", requireRole(...WRITE_ROLES), (req, res, next) => {
+router.post("/sync", requireRole(...WRITE_ROLES), async (req, res, next) => {
   try {
     // Legacy relay ingest did not persist the IMEI on gps_positions. Backfill
     // it from the bound device so those fixes become visible to the map.
@@ -350,9 +408,30 @@ router.post("/sync", requireRole(...WRITE_ROLES), (req, res, next) => {
           updated_at = datetime('now')
       WHERE id = ?
     `);
+    const insertMeshSatDevice = db.prepare(`
+      INSERT OR IGNORE INTO gps_devices (
+        id, vehicle_id, device_identifier, device_type, device_model, vendor, brand, protocol,
+        adapter_key, capabilities, client_id, status, last_seen_at, registration_source, notes
+      ) VALUES (?, NULL, ?, 'teltonika', 'FMB125', 'Teltonika', 'Teltonika', 'teltonika-codec12',
+                'teltonika-codec12', ?, NULL, 'active', ?, 'sync', ?)
+    `);
+    const touchSyncDevice = db.prepare(
+      "UPDATE gps_devices SET last_seen_at = ?, updated_at = datetime('now') WHERE id = ?"
+    );
+    const insertMeshSatPosition = db.prepare(`
+      INSERT OR IGNORE INTO telemetry_records (
+        id, imei, vehicle_id, recorded_at, lat, lon, sats, speed_kmh, ignition
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0)
+    `);
+
+    const meshSatDevices = await fetchMeshSatMapDevices();
+    const now = new Date().toISOString().replace("T", " ").slice(0, 19);
+    // Minute precision keeps repeated syncs idempotent without losing the fix.
+    const meshSatRecordedAt = `${now.slice(0, 16)}:00`;
 
     let discovered = 0;
     let updated = 0;
+    let meshSatPositions = 0;
 
     const runSync = db.transaction(() => {
       for (const candidate of candidates) {
@@ -396,6 +475,40 @@ router.post("/sync", requireRole(...WRITE_ROLES), (req, res, next) => {
         updateSyncDevice.run(nextVehicle, nextClient, nextSeen, existing.id);
         updated += 1;
       }
+
+      for (const device of meshSatDevices) {
+        let existing = findDevice.get(device.imei) as
+          | { id: string; vehicle_id: string | null; client_id: string | null; registration_source: string; last_seen_at: string | null }
+          | undefined;
+
+        if (!existing) {
+          insertMeshSatDevice.run(
+            uuid(),
+            device.imei,
+            FMB125_CAPABILITIES_JSON,
+            now,
+            "Discovered from MeshSat map"
+          );
+          existing = findDevice.get(device.imei) as
+            | { id: string; vehicle_id: string | null; client_id: string | null; registration_source: string; last_seen_at: string | null }
+            | undefined;
+          if (!existing) continue;
+          discovered += 1;
+        } else if (existing.registration_source === "sync") {
+          touchSyncDevice.run(now, existing.id);
+        }
+
+        const position = insertMeshSatPosition.run(
+          uuid(),
+          device.imei,
+          existing.vehicle_id,
+          meshSatRecordedAt,
+          device.lat,
+          device.lon,
+          device.sats ?? null
+        );
+        if (position.changes > 0) meshSatPositions += 1;
+      }
     });
     runSync();
 
@@ -404,11 +517,11 @@ router.post("/sync", requireRole(...WRITE_ROLES), (req, res, next) => {
       role: req.user?.roleName,
       action: "device_inventory.sync",
       entity: "gps_device",
-      newValue: { discovered, updated, backfilledPositions },
+      newValue: { discovered, updated, backfilledPositions, meshSatDevices: meshSatDevices.length, meshSatPositions },
       ipAddress: req.ip,
     });
 
-    res.json({ data: { discovered, updated, backfilledPositions } });
+    res.json({ data: { discovered, updated, backfilledPositions, meshSatDevices: meshSatDevices.length, meshSatPositions } });
   } catch (e) {
     next(e);
   }
