@@ -61,22 +61,74 @@ function clean(value: string | undefined | null): string | undefined {
   return trimmed ? trimmed : undefined;
 }
 
+/**
+ * Latest GPS fix per IMEI. Joined onto gps_devices so inventory rows and the
+ * map reflect the same telemetry as the live map. A device with no IMEI-tagged
+ * position falls back to its bound vehicle's cached live location.
+ */
+const LATEST_POSITION_JOIN = `
+  LEFT JOIN (
+    SELECT p1.imei, p1.lat, p1.lon, p1.speed, p1.heading, p1.ignition, p1.recorded_at
+    FROM gps_positions p1
+    INNER JOIN (
+      SELECT imei, MAX(recorded_at) AS max_recorded_at
+      FROM gps_positions
+      WHERE imei IS NOT NULL
+      GROUP BY imei
+    ) p2 ON p1.imei = p2.imei AND p1.recorded_at = p2.max_recorded_at
+  ) pos ON pos.imei = d.device_identifier
+`;
+
+const POSITION_COLUMNS = `
+  COALESCE(pos.lat, v.current_latitude) AS last_lat,
+  COALESCE(pos.lon, v.current_longitude) AS last_lon,
+  COALESCE(pos.recorded_at, v.last_gps_fix_at) AS last_fix_at,
+  pos.speed AS last_speed,
+  pos.heading AS last_heading,
+  pos.ignition AS last_ignition
+`;
+
 function deviceRow(id: string) {
   return db.prepare(`
-    SELECT d.*, v.vehicle_number, v.registration_number
+    SELECT d.*, v.vehicle_number, v.registration_number, ${POSITION_COLUMNS}
     FROM gps_devices d
     LEFT JOIN vehicles v ON v.id = d.vehicle_id
+    ${LATEST_POSITION_JOIN}
     WHERE d.id = ?
   `).get(id) as Record<string, unknown> | undefined;
 }
 
+function serializePosition(row: Record<string, unknown>) {
+  const lat = row.last_lat as number | null;
+  const lon = row.last_lon as number | null;
+  if (lat === null || lat === undefined || lon === null || lon === undefined) return null;
+  return {
+    lat,
+    lon,
+    recorded_at: (row.last_fix_at as string | null) ?? null,
+    speed: (row.last_speed as number | null) ?? null,
+    heading: (row.last_heading as number | null) ?? null,
+    ignition: (row.last_ignition as number | null) ?? null,
+  };
+}
+
 function serializeDevice(row: Record<string, unknown>) {
   const adapter = resolveDeviceAdapter(row.adapter_key as string | null, row.device_type as string | null);
+  const {
+    last_lat: _lat,
+    last_lon: _lon,
+    last_fix_at: _fix,
+    last_speed: _speed,
+    last_heading: _heading,
+    last_ignition: _ignition,
+    ...device
+  } = row;
   return {
-    ...row,
+    ...device,
     capabilities: parseCapabilities(row.capabilities as string | null),
     online: isDeviceOnline(row.last_seen_at as string | null),
     adapter: adapterInfo(adapter),
+    position: serializePosition(row),
   };
 }
 
@@ -126,9 +178,10 @@ router.get("/", (req, res, next) => {
     const scope = resolveClientScopes(req.user);
     const { q, vendor, adapterKey, status, vehicleId } = req.query;
     let sql = `
-      SELECT d.*, v.vehicle_number, v.registration_number
+      SELECT d.*, v.vehicle_number, v.registration_number, ${POSITION_COLUMNS}
       FROM gps_devices d
       LEFT JOIN vehicles v ON v.id = d.vehicle_id
+      ${LATEST_POSITION_JOIN}
       WHERE 1=1
     `;
     const params: string[] = [];
@@ -165,6 +218,51 @@ router.get("/", (req, res, next) => {
     sql += " ORDER BY v.vehicle_number ASC, d.device_identifier ASC";
     const rows = db.prepare(sql).all(...params) as Record<string, unknown>[];
     res.json({ data: rows.map(serializeDevice) });
+  } catch (e) {
+    next(e);
+  }
+});
+
+/**
+ * GET /api/v1/device-inventory/map — devices with a usable GPS fix.
+ *
+ * Unlike the vehicle feed, this includes unassigned devices: a tracker that has
+ * reported a position is mapped even before an operator binds it to a vehicle.
+ */
+router.get("/map", (req, res, next) => {
+  try {
+    const scope = resolveClientScopes(req.user);
+    let sql = `
+      SELECT d.id, d.device_identifier, d.vendor, d.brand, d.device_model, d.adapter_key,
+             d.status, d.last_seen_at, d.vehicle_id,
+             v.vehicle_number, v.registration_number,
+             COALESCE(pos.lat, v.current_latitude) AS lat,
+             COALESCE(pos.lon, v.current_longitude) AS lon,
+             pos.speed AS speed,
+             pos.heading AS heading,
+             pos.ignition AS ignition,
+             COALESCE(pos.recorded_at, v.last_gps_fix_at) AS recorded_at
+      FROM gps_devices d
+      LEFT JOIN vehicles v ON v.id = d.vehicle_id
+      ${LATEST_POSITION_JOIN}
+      WHERE COALESCE(pos.lat, v.current_latitude) IS NOT NULL
+        AND COALESCE(pos.lon, v.current_longitude) IS NOT NULL
+    `;
+    const params: string[] = [];
+
+    if (scope) {
+      sql += ` AND d.client_id IN (${scope.map(() => "?").join(", ")})`;
+      params.push(...scope);
+    }
+
+    sql += " ORDER BY d.device_identifier ASC";
+    const rows = db.prepare(sql).all(...params) as Record<string, unknown>[];
+    res.json({
+      data: rows.map((row) => ({
+        ...row,
+        online: isDeviceOnline(row.last_seen_at as string | null),
+      })),
+    });
   } catch (e) {
     next(e);
   }

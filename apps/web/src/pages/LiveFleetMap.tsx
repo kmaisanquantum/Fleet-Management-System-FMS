@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import { getToken, isTokenExpiring, refreshAccessToken, subscribeToken } from "../api/client";
 import FleetLiveMap from "../components/FleetLiveMap";
 
@@ -44,6 +45,9 @@ async function rollMapSession(token: string): Promise<void> {
 }
 
 export default function LiveFleetMap() {
+  const [searchParams] = useSearchParams();
+  const focusVehicleId = searchParams.get("vehicle") ?? undefined;
+  const focusImei = searchParams.get("imei") ?? undefined;
   const [mapUrl, setMapUrl] = useState<string | null>(OVERRIDE_MAP_URL ?? null);
   const [mapMode, setMapMode] = useState<"meshsat" | "native">(OVERRIDE_MAP_URL ? "meshsat" : "native");
   const [missingAuth, setMissingAuth] = useState(false);
@@ -269,7 +273,12 @@ export default function LiveFleetMap() {
           Live map unavailable
         </div>
       ) : mapMode === "native" ? (
-        <FleetLiveMap onEmptyChange={handleNativeEmpty} onOpenMeshSat={() => void openMeshSatMap()} />
+        <FleetLiveMap
+          onEmptyChange={handleNativeEmpty}
+          onOpenMeshSat={() => void openMeshSatMap()}
+          focusVehicleId={focusVehicleId}
+          focusImei={focusImei}
+        />
       ) : (
         <div className="bg-base-900 border border-base-700 rounded-xl overflow-hidden h-[calc(100vh-200px)] min-h-[520px]">
           {mapUrl ? (

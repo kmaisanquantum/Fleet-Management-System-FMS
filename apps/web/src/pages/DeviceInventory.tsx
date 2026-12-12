@@ -1,12 +1,14 @@
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 import {
   deviceInventoryApi,
   DeviceInventoryInput,
   DeviceInventoryItem,
+  DeviceMapMarker,
 } from "../api/deviceInventory";
 import type { DeviceAdapterInfo, DeviceCapabilities } from "../api/telemetry";
+import DeviceInventoryMap from "../components/DeviceInventoryMap";
 import { useAuth } from "../context/AuthContext";
 import type { Vehicle } from "../types";
 
@@ -78,24 +80,72 @@ export default function DeviceInventory() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [form, setForm] = useState<FormState>(emptyForm());
   const [saving, setSaving] = useState(false);
+  const [mapDevices, setMapDevices] = useState<DeviceMapMarker[]>([]);
+  const [mapUpdatedAt, setMapUpdatedAt] = useState<Date | null>(null);
+  const [mapLoading, setMapLoading] = useState(true);
+  const [mapError, setMapError] = useState<string | null>(null);
+  const [selectedMapId, setSelectedMapId] = useState<string | null>(null);
+  const mapSectionRef = useRef<HTMLDivElement | null>(null);
 
   const load = () => {
     Promise.all([
       deviceInventoryApi.list(),
       deviceInventoryApi.adapters(),
+      deviceInventoryApi.map(),
       api.get<{ data: Vehicle[] }>("/vehicles"),
     ])
-      .then(([deviceRes, adapterRes, vehicleRes]) => {
+      .then(([deviceRes, adapterRes, mapRes, vehicleRes]) => {
         setDevices(deviceRes.data || []);
         setAdapters(adapterRes.data || []);
+        setMapDevices(mapRes.data || []);
+        setMapUpdatedAt(new Date());
         setVehicles(vehicleRes.data || []);
         setError(null);
+        setMapError(null);
       })
       .catch((err: any) => setError(err.message || "Failed to load device inventory"))
-      .finally(() => setLoading(false));
+      .finally(() => {
+        setLoading(false);
+        setMapLoading(false);
+      });
   };
 
   useEffect(load, []);
+
+  const syncPositions = () => {
+    setMapLoading(true);
+    deviceInventoryApi
+      .map()
+      .then((res) => {
+        setMapDevices(res.data || []);
+        setMapUpdatedAt(new Date());
+        setMapError(null);
+      })
+      .catch((err: any) => setMapError(err.message || "Failed to sync device positions"))
+      .finally(() => setMapLoading(false));
+  };
+
+  // Keep the inventory map in step with trackers as they report, without a reload.
+  useEffect(() => {
+    const id = window.setInterval(syncPositions, 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const locateDevice = (device: DeviceInventoryItem) => {
+    setSelectedMapId(device.id);
+    mapSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const selectedMapDevice = useMemo(
+    () => mapDevices.find((device) => device.id === selectedMapId) ?? null,
+    [mapDevices, selectedMapId]
+  );
+
+  const liveMapHref = selectedMapDevice?.vehicle_id
+    ? `/live-map?vehicle=${encodeURIComponent(selectedMapDevice.vehicle_id)}`
+    : selectedMapDevice
+      ? `/live-map?imei=${encodeURIComponent(selectedMapDevice.device_identifier)}`
+      : "/live-map";
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -268,6 +318,34 @@ export default function DeviceInventory() {
         ))}
       </div>
 
+      <div ref={mapSectionRef} className="panel p-4 space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold text-ink-100">Device Map</h2>
+            <p className="text-[11px] text-ink-500 mt-1">
+              Synced from tracker GPS fixes
+              {mapUpdatedAt ? ` · updated ${mapUpdatedAt.toLocaleTimeString("en-AU", { hour12: false })}` : ""}
+              {" · auto-refresh 30s"}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link to={liveMapHref} className="btn-secondary text-xs px-3 py-1.5">
+              Open live map
+            </Link>
+            <button onClick={syncPositions} disabled={mapLoading} className="btn-secondary text-xs px-3 py-1.5">
+              {mapLoading ? "Syncing…" : "Sync positions"}
+            </button>
+          </div>
+        </div>
+        {mapError && <div className="p-2 rounded-lg bg-signal-red/10 text-signal-red text-xs">{mapError}</div>}
+        <DeviceInventoryMap
+          devices={mapDevices}
+          selectedId={selectedMapId}
+          onSelect={setSelectedMapId}
+          loading={mapLoading}
+        />
+      </div>
+
       <div className="panel p-4 space-y-3">
         <div className="flex flex-col lg:flex-row gap-3">
           <input
@@ -300,6 +378,7 @@ export default function DeviceInventory() {
                 <th className="px-3 py-2">Vehicle</th>
                 <th className="px-3 py-2">Status</th>
                 <th className="px-3 py-2">Last seen</th>
+                <th className="px-3 py-2">Location</th>
                 <th className="px-3 py-2 text-right">Actions</th>
               </tr>
             </thead>
@@ -337,7 +416,24 @@ export default function DeviceInventory() {
                   </td>
                   <td className="px-3 py-3 text-xs text-ink-400">{fmtDate(device.last_seen_at)}</td>
                   <td className="px-3 py-3">
+                    {device.position ? (
+                      <>
+                        <div className="font-mono text-[11px] text-ink-200">
+                          {device.position.lat.toFixed(5)}, {device.position.lon.toFixed(5)}
+                        </div>
+                        <div className="text-[11px] text-ink-500">Fix {fmtDate(device.position.recorded_at)}</div>
+                      </>
+                    ) : (
+                      <span className="text-xs text-ink-500">No GPS fix</span>
+                    )}
+                  </td>
+                  <td className="px-3 py-3">
                     <div className="flex items-center justify-end gap-2">
+                      {device.position && (
+                        <button onClick={() => locateDevice(device)} className="text-xs text-sky-400 hover:text-sky-300">
+                          Map
+                        </button>
+                      )}
                       {device.vehicle_id && (
                         <Link to={`/telemetry/device/${encodeURIComponent(device.device_identifier)}`} className="text-xs text-sky-400 hover:text-sky-300">
                           Telemetry
@@ -360,7 +456,7 @@ export default function DeviceInventory() {
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-3 py-8 text-center text-ink-500">
+                  <td colSpan={8} className="px-3 py-8 text-center text-ink-500">
                     No devices match the current filters.
                   </td>
                 </tr>
