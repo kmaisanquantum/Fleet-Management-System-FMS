@@ -1,6 +1,15 @@
 import { apiDel, apiGet, apiPost, apiPut } from "./client";
 import type { DeviceAdapterInfo, DeviceCapabilities } from "./telemetry";
 
+export interface DevicePosition {
+  lat: number;
+  lon: number;
+  recorded_at: string | null;
+  speed: number | null;
+  heading: number | null;
+  ignition: number | null;
+}
+
 export interface DeviceInventoryItem {
   id: string;
   device_identifier: string;
@@ -21,8 +30,30 @@ export interface DeviceInventoryItem {
   notes: string | null;
   online: boolean;
   adapter: DeviceAdapterInfo | null;
+  position: DevicePosition | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface DeviceMapMarker {
+  id: string;
+  device_identifier: string;
+  vendor: string | null;
+  brand: string | null;
+  device_model: string | null;
+  adapter_key: string | null;
+  status: DeviceInventoryItem["status"];
+  last_seen_at: string | null;
+  vehicle_id: string | null;
+  vehicle_number: string | null;
+  registration_number: string | null;
+  lat: number;
+  lon: number;
+  speed: number | null;
+  heading: number | null;
+  ignition: number | null;
+  recorded_at: string | null;
+  online: boolean;
 }
 
 export interface DeviceInventoryInput {
@@ -49,6 +80,7 @@ export const deviceInventoryApi = {
     return apiGet<{ data: DeviceInventoryItem[] }>(`/device-inventory${suffix}`);
   },
   adapters: () => apiGet<{ data: DeviceAdapterInfo[] }>("/device-inventory/adapters"),
+  map: () => apiGet<{ data: DeviceMapMarker[] }>("/device-inventory/map"),
   create: (body: DeviceInventoryInput) =>
     apiPost<{ data: DeviceInventoryItem }>("/device-inventory", body),
   update: (id: string, body: Partial<DeviceInventoryInput>) =>

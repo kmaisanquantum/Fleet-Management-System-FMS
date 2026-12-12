@@ -118,9 +118,13 @@ function ResilientTileLayer() {
 export default function FleetLiveMap({
   onEmptyChange,
   onOpenMeshSat,
+  focusVehicleId,
+  focusImei,
 }: {
   onEmptyChange?: (empty: boolean) => void;
   onOpenMeshSat?: () => void;
+  focusVehicleId?: string;
+  focusImei?: string;
 }) {
   const [vehicles, setVehicles] = useState<TelemetryLatest[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -153,6 +157,20 @@ export default function FleetLiveMap({
     const hasPosition = vehicles.some((vehicle) => vehicle.lat !== null && vehicle.lon !== null);
     if (!loading && !hasPosition) onEmptyChange?.(true);
   }, [loading, vehicles, onEmptyChange]);
+
+  // Deep link from Device Inventory: select the vehicle the device is bound to,
+  // falling back to an IMEI match for callers that only know the device.
+  const focusAppliedRef = useRef(false);
+  useEffect(() => {
+    if (focusAppliedRef.current || (!focusVehicleId && !focusImei) || vehicles.length === 0) return;
+    const match = focusVehicleId
+      ? vehicles.find((vehicle) => vehicle.vehicle_id === focusVehicleId)
+      : vehicles.find((vehicle) => vehicle.imei === focusImei);
+    if (match) {
+      setSelectedId(match.vehicle_id);
+      focusAppliedRef.current = true;
+    }
+  }, [focusVehicleId, focusImei, vehicles]);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();

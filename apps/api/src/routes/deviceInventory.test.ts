@@ -130,6 +130,48 @@ describe("Device inventory", () => {
     expect(updated.body.data.vehicle_id).toBeNull();
   });
 
+  it("syncs the latest GPS fix into the inventory row and device map", async () => {
+    const identifier = `MAP-${suffix}`;
+    const created = await request("POST", "", { deviceIdentifier: identifier, vehicleId, adapterKey: "generic-http" });
+    expect(created.status).toBe(201);
+
+    db.prepare(`
+      INSERT INTO gps_positions (id, vehicle_id, lat, lon, speed, heading, ignition, source, recorded_at, imei)
+      VALUES (?, ?, -9.4438, 147.1803, 42, 90, 1, 'telemetry', datetime('now'), ?)
+    `).run(uuid(), vehicleId, identifier);
+
+    const listed = await request("GET", `?q=${encodeURIComponent(identifier)}`);
+    expect(listed.status).toBe(200);
+    expect(listed.body.data[0].position).toMatchObject({ lat: -9.4438, lon: 147.1803, speed: 42 });
+
+    const map = await request("GET", "/map");
+    expect(map.status).toBe(200);
+    const marker = map.body.data.find((device: any) => device.device_identifier === identifier);
+    expect(marker).toBeTruthy();
+    expect(marker.lat).toBe(-9.4438);
+    expect(marker.lon).toBe(147.1803);
+  });
+
+  it("maps unassigned devices that have reported a position", async () => {
+    const identifier = `UNASSIGNED-${suffix}`;
+    const created = await request("POST", "", { deviceIdentifier: identifier, adapterKey: "generic-http" });
+    expect(created.status).toBe(201);
+    expect(created.body.data.vehicle_id).toBeNull();
+
+    // A tracker can report a fix before an operator binds it to a vehicle; the
+    // position row still carries a vehicle_id because the column is NOT NULL.
+    db.prepare(`
+      INSERT INTO gps_positions (id, vehicle_id, lat, lon, speed, source, recorded_at, imei)
+      VALUES (?, ?, -9.5, 147.2, 0, 'telemetry', datetime('now'), ?)
+    `).run(uuid(), vehicleId, identifier);
+
+    const map = await request("GET", "/map");
+    const marker = map.body.data.find((device: any) => device.device_identifier === identifier);
+    expect(marker).toBeTruthy();
+    expect(marker.vehicle_id).toBeNull();
+    expect(marker.lat).toBe(-9.5);
+  });
+
   it("deletes a device without telemetry history", async () => {
     const identifier = `DEL-${suffix}`;
     const created = await request("POST", "", { deviceIdentifier: identifier, adapterKey: "generic-http" });
