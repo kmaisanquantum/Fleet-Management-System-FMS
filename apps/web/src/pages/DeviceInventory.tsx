@@ -141,8 +141,9 @@ export default function DeviceInventory() {
     setError(null);
     try {
       const res = await deviceInventoryApi.sync();
-      const { discovered, updated } = res.data;
-      setNotice(`Sync complete: ${discovered} new device${discovered === 1 ? "" : "s"}, ${updated} refreshed.`);
+      const { discovered, updated, meshSatDevices } = res.data;
+      const meshSatNote = meshSatDevices ? `, ${meshSatDevices} on the MeshSat map` : "";
+      setNotice(`Sync complete: ${discovered} new device${discovered === 1 ? "" : "s"}, ${updated} refreshed${meshSatNote}.`);
       await load();
     } catch (err: any) {
       setError(err.message || "Failed to sync devices");

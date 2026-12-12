@@ -1,10 +1,10 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import express from "express";
 import type { Server } from "http";
 import { v4 as uuid } from "uuid";
 import { db, initSchema } from "../db";
 import { AuthUser, signAccessToken } from "../middleware/auth";
-import deviceInventoryRouter from "./deviceInventory";
+import deviceInventoryRouter, { parseMeshSatMapDevices } from "./deviceInventory";
 
 let server: Server;
 let baseUrl: string;
@@ -259,6 +259,64 @@ describe("Device inventory", () => {
     expect(manualOnly.status).toBe(200);
     expect(manualOnly.body.data.length).toBeGreaterThan(0);
     expect(manualOnly.body.data.every((row: any) => row.registration_source === "manual")).toBe(true);
+  });
+
+  it("parses MeshSat map positions and rejects malformed rows", () => {
+    expect(
+      parseMeshSatMapDevices({
+        devices: [
+          { imei: " 123 ", label: " FMB125 #1 ", lat: -9.47, lon: 147.17, sats: 4 },
+          { imei: "", lat: -9.4, lon: 147.1 },
+          { imei: "456", lat: "bad", lon: 147.1 },
+        ],
+      })
+    ).toEqual([{ imei: "123", label: "FMB125 #1", lat: -9.47, lon: 147.17, sats: 4 }]);
+    expect(parseMeshSatMapDevices({ positions: null })).toEqual([]);
+  });
+
+  it("imports devices plotted on the MeshSat map", async () => {
+    const identifier = `MESHSAT-${suffix}`;
+    const previousAuth = process.env.MESHSAT_MAP_AUTH;
+    process.env.MESHSAT_MAP_AUTH = "user:pass";
+    const originalFetch = globalThis.fetch;
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+      const url =
+        typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes("/fmb125/api/pos")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              devices: [{ imei: identifier, label: "FMB125 #1", lat: -9.47, lon: 147.17, sats: 4 }],
+            }),
+            { status: 200, headers: { "content-type": "application/json" } }
+          )
+        );
+      }
+      return originalFetch(input as Parameters<typeof originalFetch>[0], init);
+    });
+
+    try {
+      const sync = await request("POST", "/sync");
+      expect(sync.status).toBe(200);
+      expect(sync.body.data.meshSatDevices).toBeGreaterThanOrEqual(1);
+
+      const listed = await request("GET", `?q=${encodeURIComponent(identifier)}`);
+      const device = listed.body.data.find((row: any) => row.device_identifier === identifier);
+      expect(device).toBeTruthy();
+      expect(device.registration_source).toBe("sync");
+      expect(device.vehicle_id).toBeNull();
+      expect(device.position).toMatchObject({ lat: -9.47, lon: 147.17 });
+
+      const map = await request("GET", "/map");
+      const marker = map.body.data.find((row: any) => row.device_identifier === identifier);
+      expect(marker).toBeTruthy();
+      expect(marker.lat).toBeCloseTo(-9.47);
+      expect(marker.lon).toBeCloseTo(147.17);
+    } finally {
+      fetchSpy.mockRestore();
+      if (previousAuth === undefined) delete process.env.MESHSAT_MAP_AUTH;
+      else process.env.MESHSAT_MAP_AUTH = previousAuth;
+    }
   });
 
   it("deletes a device without telemetry history", async () => {
